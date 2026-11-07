@@ -8,7 +8,7 @@ Scope: all Git-tracked and unignored project files; excludes Git internals, igno
 
 Labels describe usage, not deletion permission: alternative upstream providers may be imported indirectly, and the complete reference snapshot should stay intact for checksum verification.
 
-Runtime JSON/token bundles are traced by the research log and model report rather than enumerated as source files here; the explicitly requested Gemma evidence ZIP and readable exports are retained in Git but remain generated artifacts outside this inventory’s count.
+Runtime JSON/token bundles are traced by the research log and model report rather than enumerated as source files here; the explicitly requested Gemma and Qwen3.8 evidence ZIPs, manifests and readable exports are retained in Git but remain generated artifacts outside this inventory’s count.
 
 ## Project setup
 
@@ -336,5 +336,5 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 
 - [configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json](../configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json) — Defines the separately gated Qwen3.8-27B SiliconFlow condition, console-supplied tariff and L0 rate limits; use for bounded compatibility checks before a full original-258 task.
 - [scripts/check_api.py](../scripts/check_api.py) — Provides a model-configured entry point to the shared bounded API diagnostic while retaining the legacy Gemma command; use with an explicit Qwen configuration.
-- [docs/QWEN38_SILICONFLOW_RUN_GUIDE.md](QWEN38_SILICONFLOW_RUN_GUIDE.md) — Records verified Qwen/SiliconFlow preparation, account-console prices/limits, diagnostic caveats and exact evidence/launch paths; consult before the first full Qwen task.
+- [docs/QWEN38_SILICONFLOW_RUN_GUIDE.md](QWEN38_SILICONFLOW_RUN_GUIDE.md) — Records Qwen/SiliconFlow preparation, full-run findings, account-console limits and retained archive/CoT/token paths; consult when launching or reviewing Qwen experiments.
 - [configs/precommit_hook_qwen38_27b_siliconflow_protocol_feedback_v2.json](../configs/precommit_hook_qwen38_27b_siliconflow_protocol_feedback_v2.json) — Labels the bounded multi-call rejection/feedback adaptation separately from strict Qwen v1; use only after its recovery diagnostic and image checks pass.
