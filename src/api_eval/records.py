@@ -33,8 +33,16 @@ def validate_config(config, live=False, capability=False):
     c = copy.deepcopy(config)
     if c.get('protocol') != VERSION or c.get('task', {}).get('target_errors') != 258:
         raise ValueError('Expected the versioned original 258-error task')
-    if c.get('canonical_model') != 'google/gemma-4-12B-it':
+    supported_models = {'google/gemma-4-12B-it', 'Qwen/Qwen3.8-27B'}
+    if c.get('canonical_model') not in supported_models:
         raise ValueError('No model substitution supported')
+    provider = c.get('provider', {})
+    if provider.get('requested_model') != c['canonical_model'] or provider.get('accepted_returned_models') != [c['canonical_model']]:
+        raise ValueError('Requested and accepted model must match the exact canonical model')
+    if c['canonical_model'] == 'Qwen/Qwen3.8-27B' and (provider.get('name') != 'siliconflow' or
+            provider.get('endpoint') != 'https://api.siliconflow.com/v1/chat/completions' or
+            provider.get('key_env') != 'SILICONFLOW_API_KEY'):
+        raise ValueError('Qwen3.8 condition requires the selected SiliconFlow provider')
     allowed_generation = {'temperature', 'top_p', 'top_k', 'seed', 'presence_penalty', 'frequency_penalty', 'enable_thinking', 'thinking_budget'}
     if not isinstance(c.get('generation'), dict) or set(c['generation']) - allowed_generation:
         raise ValueError('Generation fields cannot override messages/model/tools/budgets')

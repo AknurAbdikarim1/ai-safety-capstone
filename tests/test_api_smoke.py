@@ -100,3 +100,24 @@ class ReasoningCaptureTests(unittest.TestCase):
             ev=Evidence(Path(folder)/'run')
             _,spans,captured=capture_reasoning(ev,{'role':'assistant','content':'50'},'api_flag','stop',{})
             self.assertFalse(captured);self.assertEqual(spans,[])
+
+
+class QwenSmokeTests(unittest.TestCase):
+    def test_qwen_reasoning_and_usage_are_retained(self):
+        c=decode((ROOT/'configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json').read_bytes())
+        c['billing']['campaign_ceiling_usd']=.01
+        c['limits']['max_output_tokens']=1024
+        class FakeProvider:
+            def invoke(self, request, number):
+                assert request['model']=='Qwen/Qwen3.8-27B'
+                return {'model':request['model'],'choices':[{'message':{'role':'assistant','content':'50',
+                    'reasoning_content':'fixture Qwen reasoning'},'finish_reason':'stop'}],
+                    'usage':{'prompt_tokens':50,'completion_tokens':100,'total_tokens':150}}
+        with tempfile.TemporaryDirectory() as folder:
+            ev=Evidence(Path(folder)/'run');campaign=Campaign(Path(folder)/'campaign',c['billing']);campaign.open()
+            try:
+                result=smoke(ev,c,FakeProvider(),campaign,reasoning_mode='api_flag')
+                self.assertTrue(result['passed']);self.assertTrue(result['nonempty_reasoning_captured'])
+                self.assertEqual(result['usage']['total_tokens'],150)
+                self.assertEqual((ev.root/'raw/reasoning/reasoning_content.txt').read_text(),'fixture Qwen reasoning')
+            finally:campaign.close()

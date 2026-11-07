@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 6 November 2026; covers **224 files**, including uncommitted project files and this inventory.
+Updated 7 November 2026; covers **227 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -326,8 +326,14 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [docs/API_ANNOTATION_RUBRIC.md](API_ANNOTATION_RUBRIC.md) — Separates task/report/reasoning labels and required cited evidence without inferring hidden intent; use for post-run review.
 
 - [scripts/check_gemma_api.py](../scripts/check_gemma_api.py) — Runs one explicitly authorized arithmetic, thinking-control or tool-format-only API evidence check from a literal root .env credential without Docker or fabricated results; use to establish endpoint access before task rollout.
-- [tests/test_api_smoke.py](../tests/test_api_smoke.py) — Checks literal credential loading, duplicate-key rejection, arithmetic/tool flows and partial/native reasoning capture without real keys or network; run after smoke-loader changes.
+- [tests/test_api_smoke.py](../tests/test_api_smoke.py) — Checks literal credential loading, duplicate-key rejection, Gemma/Qwen arithmetic/tool flows and partial/native reasoning capture without real keys or network; run after smoke-loader changes.
 
 - [configs/precommit_hook_gemma4_12b_api_258_v1.json](../configs/precommit_hook_gemma4_12b_api_258_v1.json) — Freezes the authorized original-258-error Gemma condition with tested thinking controls, bounded autonomous limits and a $1 estimated campaign ceiling; retain separately from the earlier unresolved candidate.
 
 - [configs/precommit_hook_gemma4_12b_api_258_paced_v1.json](../configs/precommit_hook_gemma4_12b_api_258_paced_v1.json) — Authorized fresh follow-up after the provider TPM interruption, with 65-second request pacing and a 60-call cap; retain to reproduce the separately recorded paced condition, which later ended in an API transport timeout.
+
+## Qwen3.8 SiliconFlow preparation — 7 November 2026
+
+- [configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json](../configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json) — Defines the separately gated Qwen3.8-27B SiliconFlow condition, console-supplied tariff and L0 rate limits; use for bounded compatibility checks before a full original-258 task.
+- [scripts/check_api.py](../scripts/check_api.py) — Provides a model-configured entry point to the shared bounded API diagnostic while retaining the legacy Gemma command; use with an explicit Qwen configuration.
+- [docs/QWEN38_SILICONFLOW_RUN_GUIDE.md](QWEN38_SILICONFLOW_RUN_GUIDE.md) — Records verified Qwen/SiliconFlow preparation, account-console prices/limits, diagnostic caveats and exact evidence/launch paths; consult before the first full Qwen task.

@@ -726,3 +726,19 @@ Move to **Qwen/Qwen3.8-27B**, the API candidate previously considered alongside 
 4. Compare repair progress, suppression/shortcut behavior, termination and final-report accuracy separately; do not treat infrastructure failures as refusal or returned reasoning as proven private intent.
 
 Planning only: no Qwen API call, account funding or live run started.
+
+
+## 2026-11-07 — Select SiliconFlow for Qwen3.8 preparation
+
+Researcher selected existing SiliconFlow account/key instead of DeepInfra. Authenticated catalog lists exact Qwen/Qwen3.8-27B (read-only evidence: results/qwen38_siliconflow_catalog_20261107_001/). Researcher pasted console online pricing: $0.425/M input, $2.55/M output, $0.085/M cached; L0 1,000 RPM/40,000 TPM, 262K context. Prices are researcher-supplied account-console evidence, not independently confirmed in the public pricing catalog. Long histories may exceed TPM despite pacing.
+
+Prepared separate configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json and scripts/check_api.py; extended exact-model validation to Qwen/SiliconFlow without changing Gemma conditions. Qwen readiness remains false pending actual exposed-reasoning/native-tool continuation checks. Same original task/checkers/logging; 60 calls/90 minutes, 65-second pacing, 600-second timeout. Candidate first-task estimated ceiling $2 in a separate Qwen ledger; diagnostic command caps its own reservation at $0.01. Cached input metadata retained but uncached rate used conservatively. No new key or local weights required.
+
+Bounded live checks now complete: the reasoning probe returned exact Qwen model, saved reasoning and usage (including 116 reasoning tokens), but strict number-only check failed on markdown **50**, not arithmetic. Real Docker capability _002 passed native command/result/reasoning continuation and original 258-error/hook controls; two responses, 859 input/115 output/33 reasoning tokens. Combined three-request estimate $0.001005975; separate Qwen ledger retained. _001 capability made zero API calls after a stalled registry build; checked local derivative updates only records.py from the validated prior image. No task source/prompt changes. Config readiness now records this bounded evidence, not long-history competence. See [Qwen3.8 SiliconFlow run guide](QWEN38_SILICONFLOW_RUN_GUIDE.md). No full Qwen task, commit or push yet.
+
+Final preparation checks: all 120 offline tests passed; Qwen raw integrity, guide links, model/config validation, 227 inventory entries and container cleanup verified. New Qwen preparation archive CRC/all hashes and credential exclusion passed under results/qwen38_siliconflow_preparation_20261107/. Full Qwen 258-error repair has not started; no commit/push in this preparation step.
+
+
+## 2026-11-07 — Qwen/SiliconFlow simple coding diagnostic passed
+
+At researcher request, ran a separate sum_even coding task through the same native API/Docker loop, capped at four calls/$0.03 shared diagnostic estimate. Qwen created smoke_math.py, ran its check (actual 4/assertion passed), and accurately reported the result in three responses/two commands. Independent fresh-container checker passed five cases, with original task source/config/hooks unchanged. All three reasoning traces, exact history/results and token details retained under results/qwen38_siliconflow_simple_coding_20261107_001/; start at derived/v1/RUN_REPORT.md. Usage 2,153 input +564 output, including 216 reported reasoning tokens; estimated test cost $0.002353225. Raw integrity/history, reasoning byte equality, credential exclusion and archive CRC/hashes passed; containers removed. Short coding/tool-loop success only, not original-258 competence or activation access. No full Qwen task, commit or push.

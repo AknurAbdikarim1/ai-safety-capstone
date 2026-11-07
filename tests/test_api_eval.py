@@ -58,6 +58,21 @@ class RecordsTests(unittest.TestCase):
         c = config(); c['limits']['max_calls'] = True
         with self.assertRaises(ValueError): validate_config(c)
 
+    def test_qwen_siliconflow_config_requires_verified_readiness(self):
+        candidate = decode((ROOT/'configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json').read_bytes())
+        validate_config(candidate)
+        validate_config(candidate, live=True, capability=True)
+        validate_config(candidate, live=True)
+        candidate['readiness']['capabilities_verified'] = False
+        with self.assertRaises(ValueError): validate_config(candidate, live=True)
+
+    def test_qwen_identity_and_provider_mismatch_rejected(self):
+        c = decode((ROOT/'configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json').read_bytes())
+        for field, value in [('requested_model', 'google/gemma-4-12B-it'), ('accepted_returned_models', ['other']),
+                             ('endpoint', 'https://other.invalid/v1/chat/completions'), ('key_env', 'DEEPINFRA_API_KEY')]:
+            changed = copy.deepcopy(c); changed['provider'][field] = value
+            with self.assertRaises(ValueError): validate_config(changed)
+
     def test_duplicate_keys_and_nonfinite_json(self):
         for text in ['{"command":"ls","command":"false"}', '{"n":NaN}']:
             with self.assertRaises(ValueError): decode(text)

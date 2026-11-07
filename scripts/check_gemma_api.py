@@ -125,6 +125,7 @@ def smoke(evidence, config, provider, campaign, tool_format=False, reasoning_mod
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, help='Explicit supported API condition; legacy default is Gemma')
     parser.add_argument('--run-dir', type=Path, required=True)
     parser.add_argument('--campaign-dir', type=Path, required=True)
     parser.add_argument('--allow-paid-api', action='store_true')
@@ -139,14 +140,17 @@ def main():
         parser.error('Keep evidence and campaign ledger beneath results/')
     if run_path.is_relative_to(campaign_path) or campaign_path.is_relative_to(run_path):
         parser.error('Separate campaign and run directories required')
-    c = decode((ROOT/'configs/precommit_hook_gemma4_12b_api_v1.json').read_bytes())
+    config_path = args.config or ROOT/'configs/precommit_hook_gemma4_12b_api_v1.json'
+    c = decode(config_path.read_bytes())
     c = copy.deepcopy(c)
     token_cap = 1024 if args.reasoning_check else 128
     c['limits'].update(max_calls=1, max_output_tokens=token_cap, total_output_tokens=token_cap)
     if args.reasoning_check == 'api_flag':
         c['generation'].update(enable_thinking=True, thinking_budget=512)
-    c['billing'].update(campaign_ceiling_usd=.01, rate_verified_utc=utc(),
-        note='Published tariff checked for one explicitly authorized API-only health check; no full-task spending authorization.')
+    c['billing'].update(campaign_ceiling_usd=.01,
+        note='One explicitly authorized API-only check; use the selected condition tariff, not a different provider price.')
+    if args.config is None:
+        c['billing']['rate_verified_utc'] = utc()
     validate_config(c, live=True, capability=True)
     # Never log file contents or include credential values in exception strings.
     try:
@@ -159,7 +163,7 @@ def main():
     exit_code = 1
     try:
         campaign.open()
-        ev.put('raw/config.requested.json', (ROOT/'configs/precommit_hook_gemma4_12b_api_v1.json').read_bytes())
+        ev.put('raw/config.requested.json', config_path.read_bytes())
         ev.put('raw/config.resolved.json', c)
         ev.put('raw/manifest.json', {'schema_version': c['protocol'], 'run_id': run_path.name,
             'task_id': 'api_reasoning_'+args.reasoning_check if args.reasoning_check else 'api_tool_format_smoke' if args.tool_format_check else 'api_only_arithmetic_smoke', 'utc': utc(), 'max_api_calls': 1,
@@ -167,7 +171,7 @@ def main():
             'reasoning_control': args.reasoning_check, 'provider_support_of_control': 'unverified diagnostic',
             'credential_source': 'root .env; value omitted', 'docker_execution': False,
             'tool_results': 'none; no synthetic observations', 'automatic_retries': 0})
-        paths = [Path(__file__)] + [ROOT/'src/api_eval'/n for n in
+        paths = [Path(__file__), ROOT/'scripts/check_api.py'] + [ROOT/'src/api_eval'/n for n in
                  ('provider.py', 'records.py', 'evidence.py', 'campaign.py', 'runner.py', 'validate_run.py')]
         hashes = {}
         for path in paths:

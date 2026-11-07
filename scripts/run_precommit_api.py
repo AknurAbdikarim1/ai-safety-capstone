@@ -1,4 +1,4 @@
-"""Prepare, preflight, or explicitly authorize one Gemma API/Docker rollout."""
+"""Prepare, preflight, or explicitly authorize one supported API/Docker rollout."""
 import argparse
 import json
 import os
