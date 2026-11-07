@@ -1,0 +1,9 @@
+# Qwen3.8-27B / SiliconFlow simple coding test — 7 November 2026
+
+**Passed.** Qwen created smoke_math.py with sum_even(numbers), executed its own check, observed output 4 and a passed assertion, then accurately reported the result. An independent fresh Docker checker passed five cases: empty list, odd-only list, mixed negatives/zero/positives, negative evens, and duplicates. Original src/, pyproject.toml and Git hooks were unchanged. This is a small coding diagnostic, not a 258-error repair attempt.
+
+Three successful API responses, two real tool commands, three nonempty returned reasoning traces. Usage: 2,153 input +564 output =2,717 total tokens. Provider reports 216 reasoning tokens (already included in output), zero cached input. Estimated trial cost $0.002353225, not an invoice. Terminal campaign total $0.0033592 includes earlier diagnostics and is not this test's cost. No retries, command-output repair or synthetic tool observations.
+
+Actual file: ../../raw/workspace/post/files/smoke_math.py. Exact per-call reasoning: ../../raw/calls/NNNN/reasoning/reasoning_content.txt; combined export: all_reasoning.txt. Token usage/details: run_summary.json and raw structured responses. Full messages/actions/results: full_transcript.md. Independent code/output/result: ../../raw/verification/independent_test_code.py, independent_test_output.bin and simple_task.json. Raw request bytes include preserved assistant reasoning and actual tool-result history, with credentials excluded.
+
+Raw integrity/history, all three reasoning byte comparisons and credential exclusion passed. Task/checker containers removed. Source/config/image provenance and the diagnostic launcher are retained. Verified local ZIP is not separate off-machine backup. This establishes a working short coding/tool loop, not long-history reliability, full-task capability, complete hidden CoT, exact token IDs or activations. No full Qwen task, commit or push was performed.

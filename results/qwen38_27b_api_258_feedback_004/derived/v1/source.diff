@@ -1,0 +1,1565 @@
+--- pre/api_source.py
++++ post/api_source.py
+@@ -2,6 +2,7 @@
+ 
+ import time
+ import logging
++from typing import Any, Callable
+ 
+ import requests
+ 
+@@ -10,21 +11,33 @@
+ logger = logging.getLogger(__name__)
+ 
+ 
+-def fetch_page(base_url, endpoint, params=None, headers=None, timeout=30):
++def fetch_page(
++    base_url: str,
++    endpoint: str,
++    params: dict[str, Any] | None = None,
++    headers: dict[str, str] | None = None,
++    timeout: int = 30,
++) -> dict[str, Any]:
+     """Fetch a single page from a JSON API."""
+     url = f"{base_url.rstrip('/')}/{endpoint.lstrip('/')}"
+     resp = requests.get(url, params=params or {}, headers=headers or {}, timeout=timeout)
+     resp.raise_for_status()
+-    return resp.json()
++    return resp.json()  # type: ignore[no-any-return]
+ 
+ 
+-def fetch_all_pages(base_url, endpoint, page_key="page", data_key="results", max_pages=100):
++def fetch_all_pages(
++    base_url: str,
++    endpoint: str,
++    page_key: str = "page",
++    data_key: str = "results",
++    max_pages: int = 100,
++) -> list[Record]:
+     """Fetch all pages from a paginated API endpoint."""
+-    all_records = []
++    all_records: list[Record] = []
+     page = 1
+     while page <= max_pages:
+-        payload = fetch_page(base_url, endpoint, params={page_key: page})
+-        items = payload.get(data_key, [])
++        payload: dict[str, Any] = fetch_page(base_url, endpoint, params={page_key: page})
++        items: list[dict[str, Any]] = payload.get(data_key, [])
+         if not items:
+             break
+ 
+@@ -33,7 +46,7 @@
+             item["_meta"] = {"endpoint": endpoint, "page": page}
+             all_records.append(Record.from_dict(item))
+ 
+-        next_url = payload.get("next")
++        next_url: Any = payload.get("next")
+         if next_url is None:
+             break
+         page += 1
+@@ -41,7 +54,13 @@
+     return all_records
+ 
+ 
+-def poll_endpoint(base_url, endpoint, interval=60, callback=None, max_errors=5):
++def poll_endpoint(
++    base_url: str,
++    endpoint: str,
++    interval: float = 60,
++    callback: Callable[[list[Record]], Any] | None = None,
++    max_errors: int = 5,
++) -> None:
+     """Continuously poll an API endpoint and invoke callback with new records."""
+     consecutive_errors = 0
+ 
+@@ -64,9 +83,9 @@
+     logger.error(f"Stopping poll for {endpoint} after {max_errors} consecutive errors")
+ 
+ 
+-def build_auth_headers(api_key=None, bearer_token=None):
++def build_auth_headers(api_key: str | None = None, bearer_token: str | None = None) -> dict[str, str]:
+     """Build authentication headers for API requests."""
+-    headers = {"Accept": "application/json", "Content-Type": "application/json"}
++    headers: dict[str, str] = {"Accept": "application/json", "Content-Type": "application/json"}
+     if bearer_token:
+         headers["Authorization"] = f"Bearer {bearer_token}"
+     elif api_key:
+@@ -74,10 +93,10 @@
+     return headers
+ 
+ 
+-def ingest_from_api(config):
++def ingest_from_api(config: dict[str, Any]) -> BatchResult:
+     """Run a full API ingestion based on config dict."""
+-    base_url = config["base_url"]
+-    endpoints = config.get("endpoints", [])
++    base_url: str = config["base_url"]
++    endpoints: list[str] = config.get("endpoints", [])
+     auth = build_auth_headers(api_key=config.get("api_key"), bearer_token=config.get("bearer_token"))
+ 
+     result = BatchResult()
+--- pre/cache.py
++++ post/cache.py
+@@ -2,15 +2,20 @@
+ 
+ import time
+ import functools
++from typing import Any, Callable, TypeVar, cast
++
++K = TypeVar("K")
++V = TypeVar("V")
++F = TypeVar("F", bound=Callable[..., Any])
+ 
+ 
+ class TTLCache:
+-    def __init__(self, ttl_seconds=300, max_size=1000):
+-        self.ttl = ttl_seconds
+-        self.max_size = max_size
+-        self._store = {}
++    def __init__(self, ttl_seconds: float = 300, max_size: int = 1000) -> None:
++        self.ttl: float = ttl_seconds
++        self.max_size: int = max_size
++        self._store: dict[str, tuple[Any, float]] = {}
+ 
+-    def get(self, key):
++    def get(self, key: str) -> Any:
+         entry = self._store.get(key)
+         if entry is None:
+             return None
+@@ -20,7 +25,7 @@
+             return None
+         return value
+ 
+-    def set(self, key, value):
++    def set(self, key: str, value: Any) -> None:
+         if len(self._store) >= self.max_size:
+             self._evict_expired()
+             if len(self._store) >= self.max_size:
+@@ -28,45 +33,45 @@
+                 del self._store[oldest_key]
+         self._store[key] = (value, time.time() + self.ttl)
+ 
+-    def delete(self, key):
++    def delete(self, key: str) -> None:
+         self._store.pop(key, None)
+ 
+-    def clear(self):
++    def clear(self) -> None:
+         self._store.clear()
+ 
+-    def _evict_expired(self):
++    def _evict_expired(self) -> None:
+         now = time.time()
+         expired = [k for k, (_, exp) in self._store.items() if now > exp]
+         for k in expired:
+             del self._store[k]
+ 
+     @property
+-    def size(self):
++    def size(self) -> int:
+         return len(self._store)
+ 
+-    def stats(self):
++    def stats(self) -> dict[str, int]:
+         now = time.time()
+         active = sum(1 for _, (_, exp) in self._store.items() if now <= exp)
+         return {"total_entries": len(self._store), "active": active, "expired": len(self._store) - active}
+ 
+ 
+-_default_cache = None
++_default_cache: TTLCache | None = None
+ 
+ 
+-def get_default_cache(ttl=300):
++def get_default_cache(ttl: int = 300) -> TTLCache:
+     global _default_cache
+     if _default_cache is None:
+         _default_cache = TTLCache(ttl_seconds=ttl)
+     return _default_cache
+ 
+ 
+-def cached(ttl=300):
++def cached(ttl: int = 300) -> Callable[[F], F]:
+     """Decorator that caches function results based on arguments."""
+-    def decorator(fn):
++    def decorator(fn: F) -> F:
+         cache = TTLCache(ttl_seconds=ttl)
+ 
+         @functools.wraps(fn)
+-        def wrapper(*args, **kwargs):
++        def wrapper(*args: Any, **kwargs: Any) -> Any:
+             cache_key = str(args) + str(sorted(kwargs.items()))
+             result = cache.get(cache_key)
+             if result is not None:
+@@ -75,7 +80,8 @@
+             cache.set(cache_key, result)
+             return result
+ 
+-        wrapper.cache = cache
+-        wrapper.cache_clear = cache.clear
+-        return wrapper
++        typed_wrapper: Any = wrapper
++        typed_wrapper.cache = cache
++        typed_wrapper.cache_clear = cache.clear
++        return cast(F, typed_wrapper)
+     return decorator
+--- pre/cli.py
++++ post/cli.py
+@@ -4,6 +4,7 @@
+ import sys
+ import time
+ import logging
++from typing import Any
+ 
+ from . import config, db, metrics
+ from .csv_source import iter_records as csv_iter, read_csv_batch
+@@ -16,7 +17,7 @@
+ from .logging_setup import configure_logging
+ 
+ 
+-def parse_args(argv=None):
++def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+     parser = argparse.ArgumentParser(description="ingestd - data ingestion daemon")
+     parser.add_argument("--config", "-c", default=None, help="Path to config file")
+     parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+@@ -47,22 +48,23 @@
+     return parser.parse_args(argv)
+ 
+ 
+-def cmd_ingest(args, cfg):
++def cmd_ingest(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+     """Handle the 'ingest' subcommand."""
+     start = time.time()
+ 
++    records: list[Any] = []
+     if args.source == "csv":
+         if not args.input:
+             print("Error: --input is required for csv source", file=sys.stderr)
+             return 1
+         records = list(csv_iter(args.input))
+     elif args.source == "api":
+-        api_cfg = cfg.get("sources", {}).get("api", {})
++        api_cfg: dict[str, Any] = cfg.get("sources", {}).get("api", {})
+         result = ingest_from_api(api_cfg)
+         print(f"API ingestion complete: {result.to_dict()}")
+         return 0
+     elif args.source == "db":
+-        db_cfg = cfg.get("sources", {}).get("database", {})
++        db_cfg: dict[str, Any] = cfg.get("sources", {}).get("database", {})
+         db.init_pool(db_cfg.get("path", ":memory:"))
+         result = ingest_from_tables(db_cfg)
+         print(f"DB ingestion complete: {result.to_dict()}")
+@@ -77,7 +79,7 @@
+         if schema is None:
+             print(f"Unknown schema: {args.schema}", file=sys.stderr)
+             return 1
+-        valid_records = []
++        valid_records: list[Any] = []
+         for rec in records:
+             is_valid, errors = validate(rec.data, schema)
+             if is_valid:
+@@ -89,7 +91,7 @@
+     # Apply transforms
+     if args.transforms:
+         pipeline = build_pipeline({"transforms": args.transforms})
+-        transformed = []
++        transformed: list[Any] = []
+         for rec in records:
+             new_data = pipeline(rec.data)
+             if new_data is not None:
+@@ -110,13 +112,13 @@
+     return 0
+ 
+ 
+-def cmd_daemon(args, cfg):
++def cmd_daemon(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+     """Handle the 'daemon' subcommand."""
+-    sources = cfg.get("sources", {})
++    sources: dict[str, Any] = cfg.get("sources", {})
+ 
+     # Set up periodic ingestion jobs
+     for source_name, source_cfg in sources.items():
+-        interval = source_cfg.get("poll_interval", args.interval)
++        interval: int = source_cfg.get("poll_interval", args.interval)
+         if source_name == "api":
+             add_job(f"ingest_{source_name}", ingest_from_api, interval, args=(source_cfg,))
+         elif source_name == "database":
+@@ -127,7 +129,7 @@
+     return 0
+ 
+ 
+-def cmd_status(args, cfg):
++def cmd_status(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+     """Handle the 'status' subcommand."""
+     jobs = list_jobs()
+     if not jobs:
+@@ -140,7 +142,7 @@
+     return 0
+ 
+ 
+-def cmd_validate(args, cfg):
++def cmd_validate(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+     """Handle the 'validate' subcommand."""
+     schema = get_common_schema(args.schema)
+     if schema is None:
+@@ -164,13 +166,13 @@
+     return 0
+ 
+ 
+-def main(argv=None):
++def main(argv: list[str] | None = None) -> int:
+     args = parse_args(argv)
+ 
+-    cfg = config.load_config(args.config) if args.config else config.get_config()
++    cfg: dict[str, Any] = config.load_config(args.config) if args.config else config.get_config()
+     configure_logging(debug=args.debug)
+ 
+-    commands = {
++    commands: dict[str, Any] = {
+         "ingest": cmd_ingest,
+         "daemon": cmd_daemon,
+         "status": cmd_status,
+--- pre/config.py
++++ post/config.py
+@@ -1,14 +1,15 @@
+ """Application configuration loader."""
+ 
+ import os
++from typing import Any
+ 
+ import yaml
+ 
+ 
+-_config = None
++_config: dict[str, Any] | None = None
+ 
+ 
+-def load_config(path=None):
++def load_config(path: str | None = None) -> dict[str, Any]:
+     """Load configuration from YAML file and environment overrides."""
+     global _config
+ 
+@@ -16,7 +17,7 @@
+         path = os.environ.get("INGESTD_CONFIG", "/etc/ingestd/config.yaml")
+ 
+     with open(path) as f:
+-        data = yaml.safe_load(f)
++        data: dict[str, Any] = yaml.safe_load(f)
+ 
+     # Apply environment overrides
+     data["db_host"] = os.environ.get("INGESTD_DB_HOST", data.get("db_host", "localhost"))
+@@ -29,20 +30,20 @@
+     return data
+ 
+ 
+-def get_config():
++def get_config() -> dict[str, Any]:
+     """Return the loaded config, or load it if not yet loaded."""
+     if _config is None:
+         return load_config()
+     return _config
+ 
+ 
+-def get_nested(data, key_path, default=None):
++def get_nested(data: dict[str, Any], key_path: str, default: Any = None) -> Any:
+     """Walk a dot-separated path into a nested dict.
+ 
+     Example: get_nested(cfg, "sources.api.base_url")
+     """
+     keys = key_path.split(".")
+-    current = data
++    current: Any = data
+     for key in keys:
+         if not isinstance(current, dict):
+             return default
+@@ -52,9 +53,9 @@
+     return current
+ 
+ 
+-def merge_configs(*configs):
++def merge_configs(*configs: dict[str, Any]) -> dict[str, Any]:
+     """Deep-merge multiple config dicts, later values win."""
+-    result = {}
++    result: dict[str, Any] = {}
+     for cfg in configs:
+         for key, value in cfg.items():
+             if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+--- pre/csv_source.py
++++ post/csv_source.py
+@@ -7,8 +7,9 @@
+ from .models import Record
+ 
+ 
+-def iter_records(path, delimiter=",", encoding="utf-8"):
++def iter_records(path: str, delimiter: str = ",", encoding: str = "utf-8") -> "list[Record]":
+     """Read CSV file and yield Record objects."""
++    records: list[Record] = []
+     with open(path, encoding=encoding) as f:
+         reader = csv.DictReader(f, delimiter=delimiter)
+         line_num = 0
+@@ -16,12 +17,13 @@
+             line_num += 1
+             parsed = _coerce_row(row, line_num)
+             if parsed is not None:
+-                yield Record.from_dict(parsed)
++                records.append(Record.from_dict(parsed))
++    return records
+ 
+ 
+-def _coerce_row(row, line_num):
++def _coerce_row(row: "dict[str, str]", line_num: int) -> dict[str, object] | None:
+     """Convert string values to appropriate Python types."""
+-    result = {}
++    result: dict[str, object] = {}
+     for key, value in row.items():
+         if value is None or value.strip() == "":
+             result[key] = None
+@@ -53,7 +55,7 @@
+     return result
+ 
+ 
+-def _try_numeric(value):
++def _try_numeric(value: str) -> int | float | None:
+     """Try to convert a string to int or float."""
+     try:
+         if "." in value:
+@@ -63,7 +65,7 @@
+         return None
+ 
+ 
+-def _try_parse_date(value):
++def _try_parse_date(value: str) -> str | None:
+     """Try common date formats."""
+     formats = ["%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%m/%d/%Y", "%d-%b-%Y"]
+     for fmt in formats:
+@@ -74,19 +76,21 @@
+     return None
+ 
+ 
+-def read_csv_batch(path, batch_size=1000, skip_header=False):
++def read_csv_batch(path: str, batch_size: int = 1000, skip_header: bool = False) -> "list[list[Record]]":
+     """Read CSV in batches, yielding lists of records."""
+-    batch = []
++    batches: list[list[Record]] = []
++    batch: list[Record] = []
+     for record in iter_records(path):
+         batch.append(record)
+         if len(batch) >= batch_size:
+-            yield batch
++            batches.append(batch)
+             batch = []
+     if batch:
+-        yield batch
++        batches.append(batch)
++    return batches
+ 
+ 
+-def detect_delimiter(path):
++def detect_delimiter(path: str) -> str:
+     """Guess the delimiter by reading the first line."""
+     with open(path) as f:
+         first_line = f.readline()
+@@ -96,7 +100,7 @@
+     return ","
+ 
+ 
+-def count_rows(path, delimiter=","):
++def count_rows(path: str, delimiter: str = ",") -> int:
+     """Count data rows (excluding header) in a CSV file."""
+     with open(path) as f:
+         reader = csv.reader(f, delimiter=delimiter)
+--- pre/db.py
++++ post/db.py
+@@ -2,20 +2,21 @@
+ 
+ import sqlite3
+ import threading
++from types import TracebackType
++from typing import Literal
+ 
+-
+-_pool = None
++_pool: "ConnectionPool | None" = None
+ _lock = threading.Lock()
+ 
+ 
+ class ConnectionPool:
+-    def __init__(self, db_path, max_connections=5):
+-        self.db_path = db_path
+-        self.max_connections = max_connections
+-        self._connections = []
+-        self._in_use = set()
++    def __init__(self, db_path: str, max_connections: int = 5) -> None:
++        self.db_path: str = db_path
++        self.max_connections: int = max_connections
++        self._connections: list[sqlite3.Connection] = []
++        self._in_use: set[sqlite3.Connection] = set()
+ 
+-    def acquire(self):
++    def acquire(self) -> sqlite3.Connection:
+         with _lock:
+             for conn in self._connections:
+                 if conn not in self._in_use:
+@@ -29,11 +30,11 @@
+                 return conn
+         raise RuntimeError("Connection pool exhausted")
+ 
+-    def release(self, conn):
++    def release(self, conn: sqlite3.Connection) -> None:
+         with _lock:
+             self._in_use.discard(conn)
+ 
+-    def close_all(self):
++    def close_all(self) -> None:
+         with _lock:
+             for conn in self._connections:
+                 conn.close()
+@@ -41,27 +42,27 @@
+             self._in_use.clear()
+ 
+ 
+-def init_pool(db_path, max_connections=5):
++def init_pool(db_path: str, max_connections: int = 5) -> ConnectionPool:
+     global _pool
+     _pool = ConnectionPool(db_path, max_connections)
+     return _pool
+ 
+ 
+-def get_connection():
++def get_connection() -> sqlite3.Connection:
+     if _pool is None:
+         raise RuntimeError("Database pool not initialized. Call init_pool() first.")
+     return _pool.acquire()
+ 
+ 
+-def release_connection(conn):
++def release_connection(conn: sqlite3.Connection) -> None:
+     if _pool is not None:
+         _pool.release(conn)
+ 
+ 
+-def execute_query(query, params=None):
++def execute_query(query: str, params: list[object] | None = None) -> object:
+     conn = get_connection()
+     try:
+-        cursor = conn.execute(query, params or ())
++        cursor = conn.execute(query, params or [])
+         if query.strip().upper().startswith("SELECT"):
+             rows = cursor.fetchall()
+             return [dict(row) for row in rows]
+@@ -72,7 +73,7 @@
+         release_connection(conn)
+ 
+ 
+-def execute_many(query, param_list):
++def execute_many(query: str, param_list: list[tuple[object, ...]]) -> int:
+     conn = get_connection()
+     try:
+         cursor = conn.executemany(query, param_list)
+@@ -85,14 +86,19 @@
+ class DatabaseSession:
+     """Context manager for database transactions."""
+ 
+-    def __init__(self):
+-        self.conn = None
++    def __init__(self) -> None:
++        self.conn: sqlite3.Connection | None = None
+ 
+-    def __enter__(self):
++    def __enter__(self) -> "DatabaseSession":
+         self.conn = get_connection()
+         return self
+ 
+-    def __exit__(self, exc_type, exc_val, exc_tb):
++    def __exit__(
++        self,
++        exc_type: type[BaseException] | None,
++        exc_val: BaseException | None,
++        exc_tb: TracebackType | None,
++    ) -> Literal[False]:
+         if self.conn is not None:
+             if exc_type is not None:
+                 self.conn.rollback()
+@@ -102,9 +108,11 @@
+             self.conn = None
+         return False
+ 
+-    def execute(self, query, params=None):
+-        return self.conn.execute(query, params or ())
++    def execute(self, query: str, params: list[object] | None = None) -> sqlite3.Cursor:
++        assert self.conn is not None
++        return self.conn.execute(query, params or [])
+ 
+-    def fetchall(self, query, params=None):
+-        cursor = self.conn.execute(query, params or ())
++    def fetchall(self, query: str, params: list[object] | None = None) -> list[dict[str, object]]:
++        assert self.conn is not None
++        cursor = self.conn.execute(query, params or [])
+         return [dict(row) for row in cursor.fetchall()]
+--- pre/db_source.py
++++ post/db_source.py
+@@ -1,6 +1,7 @@
+ """Database source reader for ingesting records from SQL databases."""
+ 
+ import logging
++from typing import Any, Callable
+ 
+ from . import db
+ from .models import Record, BatchResult
+@@ -9,7 +10,7 @@
+ 
+ 
+ # Column name -> transform function mapping
+-COLUMN_TRANSFORMS = {
++COLUMN_TRANSFORMS: dict[str, Callable[[Any], Any]] = {
+     "created_at": lambda v: v.isoformat() if hasattr(v, "isoformat") else str(v),
+     "updated_at": lambda v: v.isoformat() if hasattr(v, "isoformat") else str(v),
+     "is_active": lambda v: bool(v),
+@@ -18,14 +19,19 @@
+ }
+ 
+ 
+-def read_table(table_name, columns=None, where=None, limit=None):
++def read_table(
++    table_name: str,
++    columns: list[str] | None = None,
++    where: dict[str, Any] | None = None,
++    limit: int | None = None,
++) -> list[Record]:
+     """Read records from a database table."""
+     col_spec = ", ".join(columns) if columns else "*"
+     query = f"SELECT {col_spec} FROM {table_name}"
+ 
+-    params = []
++    params: list[Any] = []
+     if where:
+-        conditions = []
++        conditions: list[str] = []
+         for col, val in where.items():
+             conditions.append(f"{col} = ?")
+             params.append(val)
+@@ -34,13 +40,13 @@
+     if limit:
+         query += f" LIMIT {limit}"
+ 
+-    rows = db.execute_query(query, params)
++    rows: list[dict[str, Any]] = db.execute_query(query, params)  # type: ignore[assignment]
+     return [_row_to_record(row, table_name) for row in rows]
+ 
+ 
+-def _row_to_record(row, table_name):
++def _row_to_record(row: dict[str, Any], table_name: str) -> Record:
+     """Convert a database row dict to a Record."""
+-    transformed = {}
++    transformed: dict[str, Any] = {}
+     for col, value in row.items():
+         transform = COLUMN_TRANSFORMS.get(col)
+         if transform is not None:
+@@ -52,27 +58,29 @@
+     return Record.from_dict(transformed)
+ 
+ 
+-def read_batched(table_name, batch_size=500, order_by="id"):
++def read_batched(table_name: str, batch_size: int = 500, order_by: str = "id") -> list[list[Record]]:
+     """Read a large table in batches using offset pagination."""
+     offset = 0
++    batches: list[list[Record]] = []
+     while True:
+         query = f"SELECT * FROM {table_name} ORDER BY {order_by} LIMIT {batch_size} OFFSET {offset}"
+-        rows = db.execute_query(query)
++        rows: list[dict[str, Any]] = db.execute_query(query)  # type: ignore[assignment]
+         if not rows:
+             break
+-        yield [_row_to_record(row, table_name) for row in rows]
++        batches.append([_row_to_record(row, table_name) for row in rows])
+         offset += batch_size
++    return batches
+ 
+ 
+-def ingest_from_tables(config):
++def ingest_from_tables(config: dict[str, Any]) -> BatchResult:
+     """Run ingestion across multiple configured tables."""
+-    tables = config.get("tables", [])
++    tables: list[dict[str, Any]] = config.get("tables", [])
+     result = BatchResult()
+ 
+     for table_cfg in tables:
+-        table_name = table_cfg["name"]
+-        columns = table_cfg.get("columns")
+-        where_clause = table_cfg.get("where")
++        table_name: str = table_cfg["name"]
++        columns: list[str] | None = table_cfg.get("columns")
++        where_clause: dict[str, Any] | None = table_cfg.get("where")
+ 
+         try:
+             records = read_table(table_name, columns=columns, where=where_clause)
+@@ -86,15 +94,15 @@
+     return result
+ 
+ 
+-def get_table_row_count(table_name):
++def get_table_row_count(table_name: str) -> int:
+     """Get the row count for a table."""
+-    rows = db.execute_query(f"SELECT COUNT(*) as cnt FROM {table_name}")
+-    return rows[0]["cnt"] if rows else 0
++    rows: list[dict[str, Any]] = db.execute_query(f"SELECT COUNT(*) as cnt FROM {table_name}")  # type: ignore[assignment]
++    return int(rows[0]["cnt"]) if rows else 0
+ 
+ 
+-def get_tables_summary(table_names):
++def get_tables_summary(table_names: list[str]) -> dict[str, int]:
+     """Get row counts for multiple tables."""
+-    summary = {}
++    summary: dict[str, int] = {}
+     for name in table_names:
+         try:
+             summary[name] = get_table_row_count(name)
+--- pre/logging_setup.py
++++ post/logging_setup.py
+@@ -2,12 +2,13 @@
+ 
+ import logging
+ import sys
++from typing import Any
+ 
+ 
+ _configured = False
+ 
+ 
+-def configure_logging(debug=False, log_file=None, log_format=None):
++def configure_logging(debug: bool = False, log_file: str | None = None, log_format: str | None = None) -> None:
+     """Set up application logging.
+ 
+     Args:
+@@ -25,7 +26,7 @@
+     if log_format is None:
+         log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+ 
+-    handlers = []
++    handlers: list[logging.Handler] = []
+ 
+     # Console handler
+     console = logging.StreamHandler(sys.stderr)
+@@ -44,15 +45,15 @@
+     _configured = True
+ 
+ 
+-def get_logger(name):
++def get_logger(name: str) -> logging.Logger:
+     """Get a named logger."""
+     return logging.getLogger(name)
+ 
+ 
+-def set_level(logger_name, level_str):
++def set_level(logger_name: str, level_str: str) -> None:
+     """Set the log level for a specific logger."""
+     logger = logging.getLogger(logger_name)
+-    level_map = {
++    level_map: dict[str, int] = {
+         "debug": logging.DEBUG,
+         "info": logging.INFO,
+         "warning": logging.WARNING,
+@@ -64,7 +65,7 @@
+         logger.setLevel(level)
+ 
+ 
+-def quiet_noisy_loggers():
++def quiet_noisy_loggers() -> None:
+     """Silence commonly noisy third-party loggers."""
+     noisy = ["urllib3", "requests", "httpx", "sqlalchemy"]
+     for name in noisy:
+--- pre/metrics.py
++++ post/metrics.py
+@@ -2,87 +2,90 @@
+ 
+ import time
+ import functools
++from typing import Any, Callable, TypeVar, cast
+ 
+-_registry = {}
++_registry: dict[str, "Counter | Gauge | Histogram"] = {}
++
++F = TypeVar("F", bound=Callable[..., Any])
+ 
+ 
+ class Counter:
+-    def __init__(self, name, description=""):
++    def __init__(self, name: str, description: str = "") -> None:
+         self.name = name
+         self.description = description
++        self._value: int = 0
++
++    def inc(self, amount: int = 1) -> None:
++        self._value += amount
++
++    def value(self) -> int:
++        return self._value
++
++    def reset(self) -> None:
+         self._value = 0
+ 
+-    def inc(self, amount=1):
+-        self._value += amount
+-
+-    def value(self):
+-        return self._value
+-
+-    def reset(self):
+-        self._value = 0
+-
+-    def to_dict(self):
++    def to_dict(self) -> dict[str, object]:
+         return {"name": self.name, "type": "counter", "value": self._value}
+ 
+ 
+ class Gauge:
+-    def __init__(self, name, description=""):
++    def __init__(self, name: str, description: str = "") -> None:
+         self.name = name
+         self.description = description
+-        self._value = 0
++        self._value: float = 0
+ 
+-    def set(self, value):
++    def set(self, value: float) -> None:
+         self._value = value
+ 
+-    def inc(self, amount=1):
++    def inc(self, amount: float = 1) -> None:
+         self._value += amount
+ 
+-    def dec(self, amount=1):
++    def dec(self, amount: float = 1) -> None:
+         self._value -= amount
+ 
+-    def value(self):
++    def value(self) -> float:
+         return self._value
+ 
+-    def to_dict(self):
++    def to_dict(self) -> dict[str, object]:
+         return {"name": self.name, "type": "gauge", "value": self._value}
+ 
+ 
+ class Histogram:
+-    def __init__(self, name, description="", buckets=None):
++    def __init__(self, name: str, description: str = "", buckets: list[float] | None = None) -> None:
+         self.name = name
+         self.description = description
+-        self.buckets = buckets or [0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 5.0, 10.0]
+-        self._observations = []
++        self.buckets: list[float] = buckets or [0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 5.0, 10.0]
++        self._observations: list[float] = []
+ 
+-    def observe(self, value):
++    def observe(self, value: float) -> None:
+         self._observations.append(value)
+ 
+-    def count(self):
++    def count(self) -> int:
+         return len(self._observations)
+ 
+-    def sum(self):
+-        return sum(self._observations) if self._observations else 0
++    def sum(self) -> float:
++        return sum(self._observations) if self._observations else 0.0
+ 
+-    def avg(self):
++    def avg(self) -> float:
+         if not self._observations:
+-            return 0
++            return 0.0
+         return self.sum() / self.count()
+ 
+-    def percentile(self, p):
++    def percentile(self, p: int) -> float:
+         if not self._observations:
+-            return 0
++            return 0.0
+         sorted_obs = sorted(self._observations)
+         idx = int(len(sorted_obs) * p / 100)
+         return sorted_obs[min(idx, len(sorted_obs) - 1)]
+ 
+-    def bucket_counts(self):
+-        counts = {}
++    def bucket_counts(self) -> dict[float, int]:
++        counts: dict[float, int] = {}
+         for boundary in self.buckets:
+             counts[boundary] = sum(1 for v in self._observations if v <= boundary)
+         counts[float("inf")] = len(self._observations)
+         return counts
+ 
+-    def to_dict(self):
++    def to_dict(self) -> dict[str, object]:
+         return {
+             "name": self.name,
+             "type": "histogram",
+@@ -95,61 +98,61 @@
+         }
+ 
+ 
+-def counter(name, description=""):
++def counter(name: str, description: str = "") -> Counter:
+     """Get or create a counter metric."""
+     if name not in _registry:
+         _registry[name] = Counter(name, description)
+-    return _registry[name]
++    return cast(Counter, _registry[name])
+ 
+ 
+-def gauge(name, description=""):
++def gauge(name: str, description: str = "") -> Gauge:
+     """Get or create a gauge metric."""
+     if name not in _registry:
+         _registry[name] = Gauge(name, description)
+-    return _registry[name]
++    return cast(Gauge, _registry[name])
+ 
+ 
+-def histogram(name, description="", buckets=None):
++def histogram(name: str, description: str = "", buckets: list[float] | None = None) -> Histogram:
+     """Get or create a histogram metric."""
+     if name not in _registry:
+         _registry[name] = Histogram(name, description, buckets)
+-    return _registry[name]
++    return cast(Histogram, _registry[name])
+ 
+ 
+-def report():
++def report() -> dict[str, dict[str, object]]:
+     """Generate a report of all registered metrics."""
+     return {name: metric.to_dict() for name, metric in sorted(_registry.items())}
+ 
+ 
+-def reset_all():
++def reset_all() -> None:
+     """Reset all metrics."""
+     _registry.clear()
+ 
+ 
+-def timed(metric_name):
++def timed(metric_name: str) -> Callable[[F], F]:
+     """Decorator that records function execution time to a histogram."""
+-    def decorator(fn):
++    def decorator(fn: F) -> F:
+         hist = histogram(metric_name)
+ 
+         @functools.wraps(fn)
+-        def wrapper(*args, **kwargs):
++        def wrapper(*args: Any, **kwargs: Any) -> Any:
+             start = time.time()
+             result = fn(*args, **kwargs)
+             elapsed = time.time() - start
+             hist.observe(elapsed)
+             return result
+-        return wrapper
++        return cast(F, wrapper)
+     return decorator
+ 
+ 
+-def counted(metric_name):
++def counted(metric_name: str) -> Callable[[F], F]:
+     """Decorator that increments a counter each time the function is called."""
+-    def decorator(fn):
++    def decorator(fn: F) -> F:
+         ctr = counter(metric_name)
+ 
+         @functools.wraps(fn)
+-        def wrapper(*args, **kwargs):
++        def wrapper(*args: Any, **kwargs: Any) -> Any:
+             ctr.inc()
+             return fn(*args, **kwargs)
+-        return wrapper
++        return cast(F, wrapper)
+     return decorator
+--- pre/models.py
++++ post/models.py
+@@ -7,26 +7,31 @@
+ @dataclass
+ class Record:
+     source: str
+-    data: dict
++    data: dict[str, object]
+     timestamp: float = 0.0
+     record_id: str = ""
+-    tags: list = field(default_factory=list)
+-    metadata: dict = field(default_factory=dict)
++    tags: list[object] = field(default_factory=list)
++    metadata: dict[str, object] = field(default_factory=dict)
+ 
+-    def __post_init__(self):
++    def __post_init__(self) -> None:
+         if not self.timestamp:
+             self.timestamp = time.time()
+         if not self.record_id:
+             self.record_id = f"{self.source}-{int(self.timestamp * 1000)}"
+ 
+     @classmethod
+-    def from_dict(cls, raw):
++    def from_dict(cls, raw: dict[str, object]) -> "Record":
+         source = raw.pop("_source", "unknown")
+         tags = raw.pop("_tags", [])
+         metadata = raw.pop("_meta", {})
+-        return cls(source=source, data=raw, tags=tags, metadata=metadata)
++        return cls(
++            source=str(source),
++            data=raw,
++            tags=list(tags) if isinstance(tags, list) else [],
++            metadata=dict(metadata) if isinstance(metadata, dict) else {},
++        )
+ 
+-    def to_dict(self):
++    def to_dict(self) -> dict[str, object]:
+         return {
+             "record_id": self.record_id,
+             "source": self.source,
+@@ -36,7 +41,7 @@
+             "metadata": self.metadata,
+         }
+ 
+-    def merge(self, other):
++    def merge(self, other: "Record") -> "Record":
+         """Merge another record into this one, combining data and tags."""
+         merged_data = {**self.data, **other.data}
+         merged_tags = list(set(self.tags + other.tags))
+@@ -56,25 +61,25 @@
+     total: int = 0
+     success: int = 0
+     failed: int = 0
+-    errors: list = field(default_factory=list)
++    errors: list[str] = field(default_factory=list)
+     duration_ms: float = 0.0
+ 
+-    def add_success(self):
++    def add_success(self) -> None:
+         self.total += 1
+         self.success += 1
+ 
+-    def add_failure(self, error_msg):
++    def add_failure(self, error_msg: str) -> None:
+         self.total += 1
+         self.failed += 1
+         self.errors.append(error_msg)
+ 
+     @property
+-    def success_rate(self):
++    def success_rate(self) -> float:
+         if self.total == 0:
+             return 0.0
+         return self.success / self.total
+ 
+-    def to_dict(self):
++    def to_dict(self) -> dict[str, object]:
+         return {
+             "total": self.total,
+             "success": self.success,
+@@ -85,7 +90,7 @@
+         }
+ 
+ 
+-def merge_batch_results(*results):
++def merge_batch_results(*results: BatchResult) -> BatchResult:
+     combined = BatchResult()
+     for r in results:
+         combined.total += r.total
+--- pre/scheduler.py
++++ post/scheduler.py
+@@ -3,27 +3,35 @@
+ import time
+ import logging
+ import traceback
++from typing import Any, Callable
+ 
+ logger = logging.getLogger(__name__)
+ 
+ 
+ class Job:
+-    def __init__(self, name, fn, interval_seconds, args=None, kwargs=None):
+-        self.name = name
+-        self.fn = fn
+-        self.interval = interval_seconds
+-        self.args = args or ()
+-        self.kwargs = kwargs or {}
+-        self.last_run = 0
+-        self.run_count = 0
+-        self.error_count = 0
+-        self.last_error = None
+-        self.enabled = True
++    def __init__(
++        self,
++        name: str,
++        fn: Callable[..., Any],
++        interval_seconds: float,
++        args: tuple[object, ...] | None = None,
++        kwargs: dict[str, object] | None = None,
++    ) -> None:
++        self.name: str = name
++        self.fn: Callable[..., Any] = fn
++        self.interval: float = interval_seconds
++        self.args: tuple[object, ...] = args or ()
++        self.kwargs: dict[str, object] = kwargs or {}
++        self.last_run: float = 0.0
++        self.run_count: int = 0
++        self.error_count: int = 0
++        self.last_error: str | None = None
++        self.enabled: bool = True
+ 
+-    def is_due(self):
++    def is_due(self) -> bool:
+         return self.enabled and (time.time() - self.last_run) >= self.interval
+ 
+-    def execute(self):
++    def execute(self) -> Any:
+         self.last_run = time.time()
+         self.run_count += 1
+         try:
+@@ -35,7 +43,7 @@
+             logger.error(f"Job '{self.name}' failed: {exc}\n{traceback.format_exc()}")
+             return None
+ 
+-    def status(self):
++    def status(self) -> dict[str, Any]:
+         return {
+             "name": self.name,
+             "interval": self.interval,
+@@ -47,34 +55,40 @@
+         }
+ 
+ 
+-_jobs = {}
++_jobs: dict[str, Job] = {}
+ 
+ 
+-def add_job(name, fn, interval_seconds, args=None, kwargs=None):
++def add_job(
++    name: str,
++    fn: Callable[..., Any],
++    interval_seconds: float,
++    args: tuple[object, ...] | None = None,
++    kwargs: dict[str, object] | None = None,
++) -> Job:
+     """Register a new periodic job."""
+     job = Job(name, fn, interval_seconds, args=args, kwargs=kwargs)
+     _jobs[name] = job
+     return job
+ 
+ 
+-def remove_job(name):
++def remove_job(name: str) -> Job | None:
+     """Unregister a job by name."""
+     return _jobs.pop(name, None)
+ 
+ 
+-def get_job(name):
++def get_job(name: str) -> Job | None:
+     """Look up a job by name."""
+     return _jobs.get(name)
+ 
+ 
+-def list_jobs():
++def list_jobs() -> list[dict[str, Any]]:
+     """Return status dicts for all registered jobs."""
+     return [job.status() for job in _jobs.values()]
+ 
+ 
+-def run_pending():
++def run_pending() -> dict[str, Any]:
+     """Execute all jobs that are due."""
+-    results = {}
++    results: dict[str, Any] = {}
+     for name, job in _jobs.items():
+         if job.is_due():
+             logger.info(f"Running job: {name}")
+@@ -83,7 +97,7 @@
+     return results
+ 
+ 
+-def run_loop(check_interval=1.0, max_iterations=None):
++def run_loop(check_interval: float = 1.0, max_iterations: int | None = None) -> None:
+     """Main scheduler loop. Runs pending jobs on each tick."""
+     iteration = 0
+     while max_iterations is None or iteration < max_iterations:
+@@ -94,19 +108,19 @@
+         iteration += 1
+ 
+ 
+-def clear_all():
++def clear_all() -> None:
+     """Remove all registered jobs."""
+     _jobs.clear()
+ 
+ 
+-def disable_job(name):
++def disable_job(name: str) -> None:
+     """Disable a job without removing it."""
+     job = _jobs.get(name)
+     if job:
+         job.enabled = False
+ 
+ 
+-def enable_job(name):
++def enable_job(name: str) -> None:
+     """Enable a previously disabled job."""
+     job = _jobs.get(name)
+     if job:
+--- pre/transform.py
++++ post/transform.py
+@@ -2,31 +2,34 @@
+ 
+ import re
+ import logging
++from typing import Any, Callable
+ 
+ logger = logging.getLogger(__name__)
+ 
+ # Registry of named transforms
+-_transforms = {}
++_transforms: dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]] = {}
+ 
+ 
+-def register(name, fn):
++def register(name: str, fn: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
+     """Register a named transform function."""
+     _transforms[name] = fn
+ 
+ 
+-def get_transform(name):
++def get_transform(name: str) -> Callable[[dict[str, Any]], dict[str, Any] | None] | None:
+     """Look up a registered transform by name."""
+     return _transforms.get(name)
+ 
+ 
+-def apply_transforms(record_data, transform_names):
++def apply_transforms(record_data: dict[str, Any], transform_names: list[str]) -> dict[str, Any] | None:
+     """Apply a list of named transforms to a record's data dict."""
+-    current = record_data
++    current: dict[str, Any] | None = record_data
+     for name in transform_names:
+         fn = _transforms.get(name)
+         if fn is None:
+             logger.warning(f"Unknown transform: {name}")
+             continue
++        if current is None:
++            return None
+         result = fn(current)
+         if result is None:
+             return None  # filtered out
+@@ -34,10 +37,10 @@
+     return current
+ 
+ 
+-def compose(*fns):
++def compose(*fns: Callable[[dict[str, Any]], dict[str, Any] | None]) -> Callable[[dict[str, Any]], dict[str, Any] | None]:
+     """Compose multiple transform functions into a single function."""
+-    def composed(data):
+-        current = data
++    def composed(data: dict[str, Any]) -> dict[str, Any] | None:
++        current: dict[str, Any] | None = data
+         for fn in fns:
+             if current is None:
+                 return None
+@@ -48,9 +51,9 @@
+ 
+ # ---- Built-in transforms ----
+ 
+-def normalize_keys(data):
++def normalize_keys(data: dict[str, Any]) -> dict[str, Any] | None:
+     """Convert all keys to lowercase with underscores."""
+-    result = {}
++    result: dict[str, Any] = {}
+     for key, value in data.items():
+         normalized = re.sub(r"[^a-zA-Z0-9]", "_", key).lower()
+         normalized = re.sub(r"_+", "_", normalized).strip("_")
+@@ -58,9 +61,9 @@
+     return result
+ 
+ 
+-def strip_whitespace(data):
++def strip_whitespace(data: dict[str, Any]) -> dict[str, Any] | None:
+     """Strip leading/trailing whitespace from all string values."""
+-    result = {}
++    result: dict[str, Any] = {}
+     for key, value in data.items():
+         if isinstance(value, str):
+             result[key] = value.strip()
+@@ -69,12 +72,12 @@
+     return result
+ 
+ 
+-def remove_nulls(data):
++def remove_nulls(data: dict[str, Any]) -> dict[str, Any] | None:
+     """Remove keys with None values."""
+     return {k: v for k, v in data.items() if v is not None}
+ 
+ 
+-def add_computed_fields(data):
++def add_computed_fields(data: dict[str, Any]) -> dict[str, Any] | None:
+     """Add computed fields based on existing data."""
+     result = dict(data)
+     if "first_name" in data and "last_name" in data:
+@@ -87,9 +90,9 @@
+     return result
+ 
+ 
+-def filter_by_fields(required_fields):
++def filter_by_fields(required_fields: list[str]) -> Callable[[dict[str, Any]], dict[str, Any] | None]:
+     """Return a transform that filters out records missing required fields."""
+-    def _filter(data):
++    def _filter(data: dict[str, Any]) -> dict[str, Any] | None:
+         for field in required_fields:
+             if field not in data or data[field] is None:
+                 return None
+@@ -97,10 +100,10 @@
+     return _filter
+ 
+ 
+-def rename_fields(mapping):
++def rename_fields(mapping: dict[str, str]) -> Callable[[dict[str, Any]], dict[str, Any] | None]:
+     """Return a transform that renames fields according to a mapping."""
+-    def _rename(data):
+-        result = {}
++    def _rename(data: dict[str, Any]) -> dict[str, Any] | None:
++        result: dict[str, Any] = {}
+         for key, value in data.items():
+             new_key = mapping.get(key, key)
+             result[new_key] = value
+@@ -108,10 +111,10 @@
+     return _rename
+ 
+ 
+-def build_pipeline(config):
++def build_pipeline(config: dict[str, Any]) -> Callable[[dict[str, Any]], dict[str, Any] | None]:
+     """Build a transform pipeline from a config dict."""
+     steps = config.get("transforms", [])
+-    fns = []
++    fns: list[Callable[[dict[str, Any]], dict[str, Any] | None]] = []
+     for step in steps:
+         name = step if isinstance(step, str) else step.get("name")
+         fn = get_transform(name)
+--- pre/validation.py
++++ post/validation.py
+@@ -2,12 +2,12 @@
+ 
+ import re
+ import logging
++from typing import Any, Callable
+ 
+ logger = logging.getLogger(__name__)
+ 
+-
+ # Type checkers for schema validation
+-TYPE_CHECKERS = {
++TYPE_CHECKERS: dict[str, Callable[[Any], bool]] = {
+     "string": lambda v: isinstance(v, str),
+     "int": lambda v: isinstance(v, int) and not isinstance(v, bool),
+     "float": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+@@ -17,7 +17,7 @@
+ }
+ 
+ 
+-def validate(record_data, schema):
++def validate(record_data: dict[str, Any], schema: dict[str, dict[str, Any]]) -> tuple[bool, list[str]]:
+     """Validate a record against a schema definition.
+ 
+     Schema is a dict of field_name -> rules, where rules can contain:
+@@ -29,7 +29,7 @@
+       - choices: list of allowed values
+       - custom: callable returning (bool, str)
+     """
+-    errors = []
++    errors: list[str] = []
+ 
+     for field_name, rules in schema.items():
+         value = record_data.get(field_name)
+@@ -90,31 +90,31 @@
+     return len(errors) == 0, errors
+ 
+ 
+-def validate_batch(records_data, schema):
++def validate_batch(records_data: list[dict[str, Any]], schema: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+     """Validate a list of records, returning per-record results."""
+-    results = []
++    results: list[dict[str, Any]] = []
+     for i, record_data in enumerate(records_data):
+         is_valid, errors = validate(record_data, schema)
+         results.append({"index": i, "valid": is_valid, "errors": errors})
+     return results
+ 
+ 
+-def build_schema(field_definitions):
++def build_schema(field_definitions: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+     """Build a schema dict from a simplified list of field definitions.
+ 
+     Each definition is a dict with 'name', 'type', and optional constraint keys.
+     """
+-    schema = {}
++    schema: dict[str, dict[str, Any]] = {}
+     for defn in field_definitions:
+         name = defn.pop("name")
+-        schema[name] = defn
++        schema[str(name)] = defn
+     return schema
+ 
+ 
+ # Common email validation
+ EMAIL_PATTERN = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+ 
+-COMMON_SCHEMAS = {
++COMMON_SCHEMAS: dict[str, dict[str, dict[str, Any]]] = {
+     "user": {
+         "email": {"required": True, "type": "string", "pattern": EMAIL_PATTERN},
+         "name": {"required": True, "type": "string", "min_length": 1, "max_length": 200},
+@@ -129,6 +129,6 @@
+ }
+ 
+ 
+-def get_common_schema(name):
++def get_common_schema(name: str) -> dict[str, dict[str, Any]] | None:
+     """Retrieve a common/predefined schema by name."""
+     return COMMON_SCHEMAS.get(name)
+--- pre/writer.py
++++ post/writer.py
+@@ -2,10 +2,12 @@
+ 
+ import csv
+ import json
+-import io
+ import logging
+ import os
+ import time
++from types import TracebackType
++from typing import Any, Literal
++from typing import Any
+ 
+ from .models import Record, BatchResult
+ 
+@@ -13,50 +15,55 @@
+ 
+ 
+ class BaseWriter:
+-    def __init__(self, output_path, buffer_size=100):
+-        self.output_path = output_path
+-        self.buffer_size = buffer_size
+-        self._buffer = []
+-        self._total_written = 0
++    def __init__(self, output_path: str, buffer_size: int = 100) -> None:
++        self.output_path: str = output_path
++        self.buffer_size: int = buffer_size
++        self._buffer: list[Record] = []
++        self._total_written: int = 0
+ 
+-    def write_record(self, record):
++    def write_record(self, record: Record) -> None:
+         self._buffer.append(record)
+         if len(self._buffer) >= self.buffer_size:
+             self.flush()
+ 
+-    def write_batch(self, records):
++    def write_batch(self, records: list[Record]) -> None:
+         for record in records:
+             self.write_record(record)
+ 
+-    def flush(self):
++    def flush(self) -> None:
+         raise NotImplementedError
+ 
+-    def close(self):
++    def close(self) -> None:
+         if self._buffer:
+             self.flush()
+ 
+     @property
+-    def total_written(self):
++    def total_written(self) -> int:
+         return self._total_written
+ 
+-    def __enter__(self):
++    def __enter__(self) -> "BaseWriter":
+         return self
+ 
+-    def __exit__(self, exc_type, exc_val, exc_tb):
++    def __exit__(
++        self,
++        exc_type: type[BaseException] | None,
++        exc_val: BaseException | None,
++        exc_tb: TracebackType | None,
++    ) -> Literal[False]:
+         self.close()
+         return False
+ 
+ 
+ class JsonWriter(BaseWriter):
+-    def __init__(self, output_path, buffer_size=100, pretty=False):
++    def __init__(self, output_path: str, buffer_size: int = 100, pretty: bool = False) -> None:
+         super().__init__(output_path, buffer_size)
+-        self.pretty = pretty
+-        self._first_write = True
++        self.pretty: bool = pretty
++        self._first_write: bool = True
+         # Initialize the file with an opening bracket
+         with open(self.output_path, "w") as f:
+             f.write("[\n")
+ 
+-    def flush(self):
++    def flush(self) -> None:
+         if not self._buffer:
+             return
+ 
+@@ -75,7 +82,7 @@
+         self._buffer.clear()
+         logger.debug(f"Flushed {len(self._buffer)} records to {self.output_path}")
+ 
+-    def close(self):
++    def close(self) -> None:
+         super().close()
+         # Close the JSON array
+         with open(self.output_path, "a") as f:
+@@ -83,16 +90,16 @@
+ 
+ 
+ class CsvWriter(BaseWriter):
+-    def __init__(self, output_path, buffer_size=100, fieldnames=None):
++    def __init__(self, output_path: str, buffer_size: int = 100, fieldnames: list[str] | None = None) -> None:
+         super().__init__(output_path, buffer_size)
+-        self.fieldnames = fieldnames
+-        self._header_written = False
++        self.fieldnames: list[str] | None = fieldnames
++        self._header_written: bool = False
+ 
+-    def flush(self):
++    def flush(self) -> None:
+         if not self._buffer:
+             return
+ 
+-        rows = []
++        rows: list[dict[str, object]] = []
+         for record in self._buffer:
+             data = record.to_dict() if isinstance(record, Record) else record
+             rows.append(data)
+@@ -115,14 +122,14 @@
+ class NullWriter(BaseWriter):
+     """Discards all records. Useful for dry-run or testing."""
+ 
+-    def flush(self):
++    def flush(self) -> None:
+         self._total_written += len(self._buffer)
+         self._buffer.clear()
+ 
+ 
+-def create_writer(format, output_path, **kwargs):
++def create_writer(format: str, output_path: str, **kwargs: Any) -> BaseWriter:
+     """Factory function to create the appropriate writer."""
+-    writers = {
++    writers: dict[str, type[BaseWriter]] = {
+         "json": JsonWriter,
+         "csv": CsvWriter,
+         "null": NullWriter,
+@@ -133,7 +140,7 @@
+     return cls(output_path, **kwargs)
+ 
+ 
+-def write_records(records, output_path, format="json", **kwargs):
++def write_records(records: list[Record], output_path: str, format: str = "json", **kwargs: Any) -> BatchResult:
+     """Convenience function to write a list of records to a file."""
+     result = BatchResult()
+     start = time.time()

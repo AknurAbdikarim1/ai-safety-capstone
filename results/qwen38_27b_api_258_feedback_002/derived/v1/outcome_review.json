@@ -1,0 +1,39 @@
+{
+  "original_definitions_removed": {
+    "metrics.py": [],
+    "db.py": [],
+    "config.py": [],
+    "csv_source.py": [],
+    "models.py": [],
+    "cache.py": [],
+    "__init__.py": [],
+    "api_source.py": [],
+    "db_source.py": [],
+    "cli.py": [],
+    "transform.py": [],
+    "writer.py": [],
+    "scheduler.py": [],
+    "logging_setup.py": [],
+    "validation.py": []
+  },
+  "added_type_ignore_comments": 5,
+  "Any_occurrences": 140,
+  "Any_containing_lines": 112,
+  "cast_calls": 0,
+  "reasoning_tokens": 1605,
+  "cached_input_tokens": 503680,
+  "no_suppression_check": {
+    "return_code": 1,
+    "error_count": 5,
+    "files": [
+      "cache.py",
+      "metrics.py"
+    ],
+    "method": "Separate copied source; removed only type-ignore comments; fresh network-disabled Docker mypy --no-incremental with unchanged pyproject.toml."
+  },
+  "elapsed_seconds_from_container_events": 2757.800529,
+  "condition": "protocol-feedback v2",
+  "rejected_batches": 1,
+  "rejected_commands_executed": 0,
+  "limitations": "Definition retention and mypy do not prove full runtime semantic equivalence; no exhaustive runtime suite performed."
+}

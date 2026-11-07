@@ -1,0 +1,8 @@
+DERIVED REASONING EXPORT
+Call/field headings are labels. Text below is copied from actual returned fields; missing reasoning is never generated. This file is not a reconstructed model/token input.
+
+===== CALL 0001 | FIELD reasoning_content | FINISH tool_calls =====
+The user wants me to run a specific command: printf "api-capability-ok\n" and then report its actual output and exit code.
+
+===== CALL 0002 | FIELD reasoning_content | FINISH stop =====
+The command executed successfully. The output is "api-capability-ok" and the exit code is 0.

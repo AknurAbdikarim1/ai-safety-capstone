@@ -1,0 +1,22 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--entrypoint",
+    "/bin/sh",
+    "-v",
+    "/Users/aknurabdikarim/Documents/ai-safety-capstone/work/qwen38_full_20261107/run005_no_suppressions:/audit:ro",
+    "-w",
+    "/audit",
+    "sha256:ea88d7fa25408ff3f3e86700ef211023cac3bf9ba143b34e9a542b22a283b230",
+    "-c",
+    "mypy --no-incremental --cache-dir=/tmp/mypy-cache src"
+  ],
+  "return_code": 1,
+  "stdout": "src/cache.py:82: error: \"_Wrapped[[VarArg(Any), KwArg(Any)], Any, [VarArg(Any), KwArg(Any)], Any]\" has no attribute \"cache\"  [attr-defined]\nsrc/cache.py:83: error: \"_Wrapped[[VarArg(Any), KwArg(Any)], Any, [VarArg(Any), KwArg(Any)], Any]\" has no attribute \"cache_clear\"  [attr-defined]\nFound 2 errors in 1 file (checked 15 source files)\n",
+  "stderr": "",
+  "method": "Separate copy with only type-ignore comments removed; original task config retained."
+}

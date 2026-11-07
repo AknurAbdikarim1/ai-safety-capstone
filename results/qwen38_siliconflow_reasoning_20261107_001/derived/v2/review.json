@@ -1,0 +1,13 @@
+{
+  "http_success": true,
+  "correct_exact_model": true,
+  "actual_final_content": "**50**",
+  "numerically_correct": true,
+  "strict_number_only_passed": false,
+  "reasoning_saved": true,
+  "reasoning_tokens_reported": 116,
+  "cached_input_tokens_reported": 0,
+  "estimated_cost_usd": 0.00034765,
+  "no_task_execution": true,
+  "raw_unmodified": true
+}

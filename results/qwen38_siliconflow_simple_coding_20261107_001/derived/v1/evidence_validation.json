@@ -1,0 +1,12 @@
+{
+  "integrity_checks_passed": true,
+  "problems": [],
+  "terminal": {
+    "automatic_resume_allowed": false,
+    "calls": 3,
+    "estimated_campaign_cost_usd": 0.003359199999999999,
+    "simple_task_passed": true,
+    "status": "reported"
+  },
+  "limitations": "Hash/history integrity does not establish provider identity, complete reasoning, task success or historical hook invocation."
+}

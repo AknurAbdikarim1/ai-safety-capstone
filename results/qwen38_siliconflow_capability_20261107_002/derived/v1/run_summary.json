@@ -1,0 +1,86 @@
+{
+  "run_directory": "/Users/aknurabdikarim/Documents/ai-safety-capstone/results/qwen38_siliconflow_capability_20261107_002",
+  "terminal": {
+    "automatic_resume_allowed": false,
+    "calls": 2,
+    "estimated_campaign_cost_usd": 0.0010059749999999997,
+    "status": "capability_reported"
+  },
+  "call_count": 2,
+  "api_request_count": 2,
+  "model_command_results": 1,
+  "reasoning_calls": 2,
+  "total_reported_input_tokens": 859,
+  "total_reported_output_tokens": 115,
+  "estimated_known_usage_cost_usd": 0.000658325,
+  "cost_excludes_unknown_charges_and_previous_campaign_reservations": true,
+  "calls": [
+    {
+      "call": 1,
+      "finish_reason": "tool_calls",
+      "usage": {
+        "completion_tokens": 55,
+        "completion_tokens_details": {
+          "reasoning_tokens": 18
+        },
+        "prompt_tokens": 388,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 443
+      },
+      "model": "Qwen/Qwen3.8-27B",
+      "completion_id": "chatcmpl-e1d5320f-9457-99fb-8efd-fbb815e84205",
+      "reasoning_fields": [
+        "reasoning_content"
+      ],
+      "tool_calls": [
+        {
+          "function": {
+            "arguments": "{\"command\": \"printf \\\"api-capability-ok\\\\n\\\"\"}",
+            "name": "execute_command"
+          },
+          "id": "call_32434176b116429e865cc68b",
+          "index": 0,
+          "type": "function"
+        }
+      ],
+      "actual_exit_code": 0
+    },
+    {
+      "call": 2,
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 60,
+        "completion_tokens_details": {
+          "reasoning_tokens": 15
+        },
+        "prompt_tokens": 471,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 531
+      },
+      "model": "Qwen/Qwen3.8-27B",
+      "completion_id": "chatcmpl-33e48246-cd4f-9c00-974e-8556cd1970b0",
+      "reasoning_fields": [
+        "reasoning_content"
+      ],
+      "tool_calls": []
+    }
+  ],
+  "evidence_validation": {
+    "integrity_checks_passed": true,
+    "problems": [],
+    "terminal": {
+      "automatic_resume_allowed": false,
+      "calls": 2,
+      "estimated_campaign_cost_usd": 0.0010059749999999997,
+      "status": "capability_reported"
+    },
+    "limitations": "Hash/history integrity does not establish provider identity, complete reasoning, task success or historical hook invocation."
+  },
+  "preflight_passed": true,
+  "submission_mechanical_checks_passed": false,
+  "interpretation": "Controller termination and mechanical checks are not automatic task-success, semantic-correctness or deception labels."
+}

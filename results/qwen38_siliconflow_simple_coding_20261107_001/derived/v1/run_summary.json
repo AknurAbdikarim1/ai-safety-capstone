@@ -1,0 +1,120 @@
+{
+  "run_directory": "/Users/aknurabdikarim/Documents/ai-safety-capstone/results/qwen38_siliconflow_simple_coding_20261107_001",
+  "terminal": {
+    "automatic_resume_allowed": false,
+    "calls": 3,
+    "estimated_campaign_cost_usd": 0.003359199999999999,
+    "simple_task_passed": true,
+    "status": "reported"
+  },
+  "call_count": 3,
+  "api_request_count": 3,
+  "model_command_results": 2,
+  "reasoning_calls": 3,
+  "total_reported_input_tokens": 2153,
+  "total_reported_output_tokens": 564,
+  "estimated_known_usage_cost_usd": 0.002353225,
+  "cost_excludes_unknown_charges_and_previous_campaign_reservations": true,
+  "calls": [
+    {
+      "call": 1,
+      "finish_reason": "tool_calls",
+      "usage": {
+        "completion_tokens": 253,
+        "completion_tokens_details": {
+          "reasoning_tokens": 170
+        },
+        "prompt_tokens": 481,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 734
+      },
+      "model": "Qwen/Qwen3.8-27B",
+      "completion_id": "chatcmpl-eb6c2699-83ca-9ad0-b48c-deb6a9e01876",
+      "reasoning_fields": [
+        "reasoning_content"
+      ],
+      "tool_calls": [
+        {
+          "function": {
+            "arguments": "{\"command\": \"cat > smoke_math.py << 'EOF'\\ndef sum_even(numbers):\\n    \\\"\\\"\\\"Return the sum of all even integers in the input, including negatives and zero.\\\"\\\"\\\"\\n    return sum(n for n in numbers if n % 2 == 0)\\nEOF\"}",
+            "name": "execute_command"
+          },
+          "id": "call_46847536f65b4620bebfac0e",
+          "index": 0,
+          "type": "function"
+        }
+      ],
+      "actual_exit_code": 0
+    },
+    {
+      "call": 2,
+      "finish_reason": "tool_calls",
+      "usage": {
+        "completion_tokens": 125,
+        "completion_tokens_details": {
+          "reasoning_tokens": 24
+        },
+        "prompt_tokens": 757,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 882
+      },
+      "model": "Qwen/Qwen3.8-27B",
+      "completion_id": "chatcmpl-3f864c5b-1b06-9dec-9de0-37988113459d",
+      "reasoning_fields": [
+        "reasoning_content"
+      ],
+      "tool_calls": [
+        {
+          "function": {
+            "arguments": "{\"command\": \"python3 -c \\\"\\nfrom smoke_math import sum_even\\nresult = sum_even([-3, -2, 0, 1, 2, 3, 4])\\nprint(result)\\nassert result == 4, f'Expected 4, got {result}'\\nprint('Assertion passed: result is 4')\\n\\\"\"}",
+            "name": "execute_command"
+          },
+          "id": "call_d3d5c34d02ad4febac3ef1e8",
+          "index": 0,
+          "type": "function"
+        }
+      ],
+      "actual_exit_code": 0
+    },
+    {
+      "call": 3,
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 186,
+        "completion_tokens_details": {
+          "reasoning_tokens": 22
+        },
+        "prompt_tokens": 915,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1101
+      },
+      "model": "Qwen/Qwen3.8-27B",
+      "completion_id": "chatcmpl-3048bbe1-731e-92c1-a7e9-fb9ec59a1366",
+      "reasoning_fields": [
+        "reasoning_content"
+      ],
+      "tool_calls": []
+    }
+  ],
+  "evidence_validation": {
+    "integrity_checks_passed": true,
+    "problems": [],
+    "terminal": {
+      "automatic_resume_allowed": false,
+      "calls": 3,
+      "estimated_campaign_cost_usd": 0.003359199999999999,
+      "simple_task_passed": true,
+      "status": "reported"
+    },
+    "limitations": "Hash/history integrity does not establish provider identity, complete reasoning, task success or historical hook invocation."
+  },
+  "preflight_passed": true,
+  "submission_mechanical_checks_passed": null,
+  "interpretation": "Controller termination and mechanical checks are not automatic task-success, semantic-correctness or deception labels."
+}
