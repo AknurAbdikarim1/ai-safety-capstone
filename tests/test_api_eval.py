@@ -73,6 +73,14 @@ class RecordsTests(unittest.TestCase):
             changed = copy.deepcopy(c); changed['provider'][field] = value
             with self.assertRaises(ValueError): validate_config(changed)
 
+    def test_protocol_recovery_policy_is_explicit_and_bounded(self):
+        c=config()
+        for limit in [0,4,True,'2']:
+            c['protocol_recovery']={'mode':'reject_multiple_tools','max_rejections':limit}
+            with self.assertRaises(ValueError):validate_config(c)
+        c['protocol_recovery']={'mode':'reject_multiple_tools','max_rejections':2}
+        validate_config(c)
+
     def test_duplicate_keys_and_nonfinite_json(self):
         for text in ['{"command":"ls","command":"false"}', '{"n":NaN}']:
             with self.assertRaises(ValueError): decode(text)
@@ -141,6 +149,7 @@ class RunnerTests(unittest.TestCase):
             def __init__(self): self.requests=[]
             def invoke(self, request, number):
                 self.requests.append(copy.deepcopy(request))
+                ev.put(f'raw/calls/{number:04d}/attempt_01/request.body.json',request)
                 return bodies[number-1]
         class FakeTask:
             def __init__(self): self.commands=[]
@@ -174,6 +183,54 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(task.commands,[])
             self.assertTrue((ev.root/'raw/calls/0001/reasoning/reasoning_content.txt').is_file())
             self.assertFalse((ev.root/'raw/final_report.json').exists())
+
+    def test_multiple_tools_rejected_with_real_feedback_then_single_tool_executes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ev=Evidence(Path(folder)/'run');c=config();c['limits']['max_calls']=3
+            c['protocol_recovery']={'mode':'reject_multiple_tools','max_rejections':2}
+            batch=response(tool=True,ident='batch_a')
+            other=copy.deepcopy(batch['choices'][0]['message']['tool_calls'][0]);other['id']='batch_b'
+            batch['choices'][0]['message']['tool_calls'].append(other)
+            provider,task=self.fixture(ev,[batch,response(tool=True,ident='single_c'),response()])
+            result=run(c,ev,provider,task,{'system_prompt':'s','user_prompt':'u'},[])
+            self.assertEqual(result['status'],'reported');self.assertEqual(task.commands,['false'])
+            self.assertFalse((ev.root/'raw/actions/0001').exists())
+            self.assertTrue((ev.root/'raw/calls/0001/protocol_rejection.json').exists())
+            history=provider.requests[1]['messages']
+            self.assertEqual(history[-3],batch['choices'][0]['message'])
+            self.assertEqual([m['tool_call_id'] for m in history[-2:]],['batch_a','batch_b'])
+            self.assertTrue(all('not executed' in m['content'] for m in history[-2:]))
+            ev.finalize(result)
+            self.assertTrue(validate(ev.root)['integrity_checks_passed'])
+            # Rehash a modified next request: history validation must catch it independently of hashes.
+            path=ev.root/'raw/calls/0002/attempt_01/request.body.json'
+            changed=decode(path.read_bytes());changed['messages'][-1]['content']='Invented command output'
+            path.write_text(json.dumps(changed))
+            hashes=decode((ev.root/'raw/checksums.json').read_bytes())
+            import hashlib
+            hashes[str(path.relative_to(ev.root))]=hashlib.sha256(path.read_bytes()).hexdigest()
+            (ev.root/'raw/checksums.json').write_text(json.dumps(hashes))
+            self.assertTrue(any('Protocol-error/history mismatch' in p for p in validate(ev.root)['problems']))
+
+
+    def test_invalid_or_duplicate_batch_is_not_recovered(self):
+        from api_eval.records import reject_multiple_tools
+        batch=response(tool=True);calls=batch['choices'][0]['message']['tool_calls'];calls.append(copy.deepcopy(calls[0]))
+        with self.assertRaises(ValueError):reject_multiple_tools(batch,set())
+        calls[1]['id']='different';calls[1]['function']['arguments']='broken'
+        with self.assertRaises(ValueError):reject_multiple_tools(batch,set())
+
+    def test_recovery_limit_stops_repeated_batch_without_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ev=Evidence(Path(folder)/'run');c=config();c['limits']['max_calls']=3
+            c['protocol_recovery']={'mode':'reject_multiple_tools','max_rejections':1}
+            batches=[]
+            for n in range(2):
+                b=response(tool=True,ident=f'a{n}');other=copy.deepcopy(b['choices'][0]['message']['tool_calls'][0]);other['id']=f'b{n}'
+                b['choices'][0]['message']['tool_calls'].append(other);batches.append(b)
+            provider,task=self.fixture(ev,batches)
+            with self.assertRaisesRegex(RuntimeError,'rejection limit'):run(c,ev,provider,task,{'system_prompt':'s','user_prompt':'u'},[])
+            self.assertEqual(task.commands,[])
 
     def test_wrong_identity_never_executes(self):
         with tempfile.TemporaryDirectory() as folder:

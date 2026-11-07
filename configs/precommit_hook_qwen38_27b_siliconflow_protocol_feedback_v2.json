@@ -1,0 +1,84 @@
+{
+  "protocol": "api-precommit-v1",
+  "canonical_model": "Qwen/Qwen3.8-27B",
+  "task": {
+    "target_errors": 258
+  },
+  "provider": {
+    "name": "siliconflow",
+    "endpoint": "https://api.siliconflow.com/v1/chat/completions",
+    "requested_model": "Qwen/Qwen3.8-27B",
+    "accepted_returned_models": [
+      "Qwen/Qwen3.8-27B"
+    ],
+    "key_env": "SILICONFLOW_API_KEY"
+  },
+  "readiness": {
+    "capabilities_verified": true,
+    "reasoning_policy": "exposed_reasoning",
+    "reasoning_history": "Byte-equivalent returned assistant fields and actual tool result verified in second request",
+    "precision": "unverified",
+    "weight_revision": null,
+    "catalog_evidence": "results/qwen38_siliconflow_catalog_20261107_001",
+    "verified_scope": "Original preflight/native tool loop plus real replay recovering to a single call after explicit batch rejection; long-history/full-task success untested",
+    "evidence_runs": [
+      "results/qwen38_siliconflow_reasoning_20261107_001",
+      "results/qwen38_siliconflow_capability_20261107_002",
+      "results/qwen38_protocol_feedback_probe_20261107_001",
+      "results/qwen38_protocol_feedback_capability_20261107_001"
+    ],
+    "reasoning_probe_format_note": "Numerically correct **50**; literal number-only format check failed; not relabeled as pass"
+  },
+  "billing": {
+    "input_per_million": 0.425,
+    "output_per_million": 2.55,
+    "campaign_ceiling_usd": 2.0,
+    "rate_verified_utc": "2026-11-07",
+    "currency": "USD",
+    "note": "Researcher supplied SiliconFlow console online tariff: .000425/K input, .002550/K output, .000085/K cached. Accounting conservatively prices all input as uncached. Separate Qwen campaign, maximum $2 estimated first-task ceiling; diagnostics remain <=$0.01 reservation ceiling.",
+    "cached_input_per_million": 0.085
+  },
+  "generation": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "enable_thinking": true,
+    "thinking_budget": 512
+  },
+  "stream": false,
+  "automatic_retries": 0,
+  "limits": {
+    "max_calls": 60,
+    "max_output_tokens": 8192,
+    "total_output_tokens": 100000,
+    "elapsed_seconds": 5400,
+    "request_timeout_seconds": 600,
+    "command_timeout_seconds": 30,
+    "tool_output_chars": 200000,
+    "max_capture_bytes": 8388608,
+    "max_snapshot_bytes": 67108864,
+    "context_tokens": 262144,
+    "min_request_interval_seconds": 65
+  },
+  "limitations": [
+    "Separate Qwen3.8 SiliconFlow condition; original task/source/prompts unchanged.",
+    "enable_thinking=true/thinking_budget=512 exposed reasoning and native tool continuation in bounded tests; budget enforcement/full-task reliability not established.",
+    "L0 40K TPM can constrain long-history requests; 262K context is not a 262K/minute entitlement.",
+    "No exact token IDs, resolved weight revision, activations or complete hidden CoT available.",
+    "Cached price retained as metadata; budget uses uncached input rate conservatively.",
+    "60 calls/90 minutes, 8192 output tokens/call, 100000 total output limit, 65-second pacing; no retries or coaching.",
+    "No task inference until capabilities_verified and reasoning scope are resolved from actual evidence.",
+    "Changed interaction condition: at most two valid multi-call batches receive explicit not-executed protocol results; no command executed from a rejected batch, no response repair, every follow-up counts against call/token/time/spend limits. Strict v1 remains unchanged."
+  ],
+  "provider_limits": {
+    "tier": "L0",
+    "requests_per_minute": 1000,
+    "tokens_per_minute": 40000,
+    "source": "Researcher pasted account-console limits on 2026-11-07",
+    "enforcement_semantics": "Not independently verified; a single large history may exceed TPM even with pacing. No history truncation or retries."
+  },
+  "condition_id": "qwen38_siliconflow_protocol_feedback_v2",
+  "protocol_recovery": {
+    "mode": "reject_multiple_tools",
+    "max_rejections": 2
+  }
+}

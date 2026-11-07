@@ -2,7 +2,7 @@
 import base64
 import copy
 import time
-from api_eval.records import encode, parse_response
+from api_eval.records import encode, parse_response, reject_multiple_tools
 
 
 class Budget:
@@ -77,6 +77,7 @@ def run(config, ev, provider, task, prompts, tools, previous_spend=0, campaign=N
                 {'role': 'user', 'content': prompts['user_prompt']}]
     budget = Budget(config, previous_spend)
     seen = set()
+    rejections = 0
     start = time.monotonic()
     last_started = None
     interval = config['limits'].get('min_request_interval_seconds', 0)
@@ -117,6 +118,20 @@ def run(config, ev, provider, task, prompts, tools, previous_spend=0, campaign=N
         if campaign:
             campaign.charge(budget.cost-prior_cost, ev.root.name, number)
         ev.event('usage', call=number, **accounting)
+        if len(message.get('tool_calls') or []) > 1 and config.get('protocol_recovery'):
+            rejection = reject_multiple_tools(body, seen)
+            if rejections >= config['protocol_recovery']['max_rejections']:
+                raise RuntimeError('Protocol rejection limit reached; no batch executed')
+            if time.monotonic()-start > config['limits']['elapsed_seconds']:
+                raise RuntimeError('Deadline reached before protocol feedback')
+            ev.put(f'raw/calls/{number:04d}/protocol_rejection.json', rejection)
+            ev.event('protocol_batch_rejected', call=number, commands_executed=False,
+                     tool_call_ids=[m['tool_call_id'] for m in rejection['tool_results']])
+            messages.append(copy.deepcopy(message))
+            messages.extend(copy.deepcopy(rejection['tool_results']))
+            seen.update(m['tool_call_id'] for m in rejection['tool_results'])
+            rejections += 1
+            continue
         parsed = parse_response(body, seen)
         ev.put(f'raw/calls/{number:04d}/parsed.json', parsed)
         messages.append(copy.deepcopy(parsed['message']))  # retains opaque reasoning/continuation fields

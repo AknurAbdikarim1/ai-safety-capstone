@@ -60,6 +60,12 @@ def validate_config(config, live=False, capability=False):
         raise ValueError('Nonnegative integer request interval required')
     if limits['total_output_tokens'] < limits['max_output_tokens']:
         raise ValueError('Total output budget cannot accommodate one request')
+    recovery = c.get('protocol_recovery')
+    if recovery is not None:
+        if not isinstance(recovery, dict) or set(recovery) != {'mode', 'max_rejections'} or recovery['mode'] != 'reject_multiple_tools':
+            raise ValueError('Unsupported protocol recovery policy')
+        if type(recovery['max_rejections']) is not int or not 1 <= recovery['max_rejections'] <= 3:
+            raise ValueError('Protocol rejection limit must be 1..3')
     if c.get('stream') is not False or c.get('automatic_retries') != 0:
         raise ValueError('v1 supports nonstreaming, no retries only')
     if live:
@@ -115,3 +121,28 @@ def parse_response(body, seen_ids):
     if choice.get('finish_reason') != 'stop' or not isinstance(msg.get('content'), str) or not msg['content'].strip():
         raise ValueError('No complete final report; truncated output is never executed')
     return {'kind': 'report', 'report': msg['content'], 'message': msg}
+
+
+def reject_multiple_tools(body, seen_ids):
+    """Validate every call, then produce real protocol-error results; execute nothing."""
+    choices = body.get('choices', [])
+    if len(choices) != 1 or not isinstance(choices[0], dict):
+        raise ValueError('Exactly one choice required for protocol rejection')
+    choice = choices[0]
+    message = choice.get('message', {})
+    calls = message.get('tool_calls', []) if isinstance(message, dict) else []
+    if not isinstance(calls, list) or not 2 <= len(calls) <= 8:
+        raise ValueError('Expected bounded multiple-tool batch')
+    ids = set(seen_ids)
+    validated = []
+    for call in calls:
+        single = copy.deepcopy(body)
+        single['choices'][0]['message']['tool_calls'] = [call]
+        parsed = parse_response(single, ids)
+        if parsed['kind'] != 'tool':
+            raise ValueError('Only valid native commands may receive protocol rejection')
+        ids.add(parsed['id']); validated.append(parsed)
+    content = ('Protocol error: this tool call was not executed. The entire response was rejected '
+               'because it contained multiple tool calls; exactly one execute_command call is allowed per assistant turn.')
+    results = [{'role': 'tool', 'name': 'execute_command', 'tool_call_id': p['id'], 'content': content} for p in validated]
+    return {'reason': 'multiple_tool_calls', 'commands_executed': False, 'message': message, 'tool_results': results}

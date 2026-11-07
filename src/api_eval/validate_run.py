@@ -37,6 +37,18 @@ def validate(directory):
         structured = call/'structured.json'
         if raw.exists() and structured.exists() and read_json(raw, None) != read_json(structured, None):
             problems.append('Raw/structured response mismatch: '+call.name)
+    for path in sorted((root/'raw/calls').glob('*/protocol_rejection.json')):
+        rejection = read_json(path, {})
+        number = int(path.parent.name)
+        if rejection.get('commands_executed') is not False or (root/f'raw/actions/{number:04d}').exists():
+            problems.append('Rejected batch has execution evidence: '+path.parent.name)
+        following = root/f'raw/calls/{number+1:04d}/attempt_01/request.body.json'
+        if following.exists():
+            request = read_json(following, {})
+            expected = [rejection.get('message')] + rejection.get('tool_results', [])
+            messages = request.get('messages', [])
+            if not expected or messages[-len(expected):] != expected:
+                problems.append('Protocol-error/history mismatch: '+path.parent.name)
     for intent in sorted((root/'raw/actions').glob('*/intent.json')):
         data = read_json(intent, {})
         result_path = intent.parent/'result.json'

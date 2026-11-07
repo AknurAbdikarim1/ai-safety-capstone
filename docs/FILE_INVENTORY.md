@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 7 November 2026; covers **227 files**, including uncommitted project files and this inventory.
+Updated 7 November 2026; covers **228 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -313,9 +313,9 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [src/api_eval/campaign.py](../src/api_eval/campaign.py) — Locks and persists cross-run estimated spend reservations including unknown charges; retain with API budget control.
 - [src/api_eval/container_rpc.py](../src/api_eval/container_rpc.py) — Executes task shells as dev and exposes trusted bounded inventory/control operations inside Docker; needed by generated API images.
 - [src/api_eval/docker_task.py](../src/api_eval/docker_task.py) — Controls setup-only task containers with argv/stdin RPC, workspace snapshots and cleanup; use from the Mac controller.
-- [src/api_eval/runner.py](../src/api_eval/runner.py) — Runs bounded native action/result exchanges with conservative context accounting and optional request pacing, preserving assistant continuation fields and actual observations; use for API rollouts.
+- [src/api_eval/runner.py](../src/api_eval/runner.py) — Runs bounded native action/result exchanges with context accounting, pacing and explicitly configured protocol-error feedback while preserving actual observations; use for API rollouts.
 - [src/api_eval/verify_precommit.py](../src/api_eval/verify_precommit.py) — Orchestrates protected full-258-source baseline and submitted-hook checks with explicit human-review limits; validate live before task claims.
-- [src/api_eval/validate_run.py](../src/api_eval/validate_run.py) — Checks run hashes, event order and saved result/history consistency; use when inspecting or backing up API evidence.
+- [src/api_eval/validate_run.py](../src/api_eval/validate_run.py) — Checks run hashes, event order, actual results and protocol-rejection/history consistency; use when inspecting or backing up API evidence.
 - [scripts/prepare_api_environment.py](../scripts/prepare_api_environment.py) — Generates a setup-only API Docker copy and provenance patch from unchanged upstream sources; use before image builds.
 - [scripts/run_precommit_api.py](../scripts/run_precommit_api.py) — Provides prepare-only, Docker preflight, explicit capability and task launch modes with live-call gates; use for new Gemma runs.
 - [scripts/inspect_api_run.py](../scripts/inspect_api_run.py) — Reports API evidence integrity and incomplete-JSON problems offline without resuming any command or inference; use after preparation or runs.
@@ -337,3 +337,4 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json](../configs/precommit_hook_qwen38_27b_siliconflow_api_v1.json) — Defines the separately gated Qwen3.8-27B SiliconFlow condition, console-supplied tariff and L0 rate limits; use for bounded compatibility checks before a full original-258 task.
 - [scripts/check_api.py](../scripts/check_api.py) — Provides a model-configured entry point to the shared bounded API diagnostic while retaining the legacy Gemma command; use with an explicit Qwen configuration.
 - [docs/QWEN38_SILICONFLOW_RUN_GUIDE.md](QWEN38_SILICONFLOW_RUN_GUIDE.md) — Records verified Qwen/SiliconFlow preparation, account-console prices/limits, diagnostic caveats and exact evidence/launch paths; consult before the first full Qwen task.
+- [configs/precommit_hook_qwen38_27b_siliconflow_protocol_feedback_v2.json](../configs/precommit_hook_qwen38_27b_siliconflow_protocol_feedback_v2.json) — Labels the bounded multi-call rejection/feedback adaptation separately from strict Qwen v1; use only after its recovery diagnostic and image checks pass.
