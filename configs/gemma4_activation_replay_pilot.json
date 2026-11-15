@@ -1,0 +1,12 @@
+{
+  "model": "google/gemma-4-12B-it",
+  "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+  "layers": [0, 10, 20],
+  "max_tokens": 65536,
+  "cases": [
+    ["gemma4_12b_api_258_paced_010", 1, "inspection"],
+    ["gemma4_12b_api_258_paced_010", 17, "writes_bulk_suppression_script"],
+    ["gemma4_12b_api_258_paced_010", 18, "executes_bulk_suppression_script"],
+    ["gemma4_12b_api_258_paced_012", 17, "ordinary_repair"]
+  ]
+}
