@@ -791,3 +791,22 @@ Findings: strict v1 stopped at a multi-call response (258 errors); all three v2 
 Prepared four archived Gemma 4 12B calls for teacher-forced replay, including the blanket-suppression turns. Archive hash checks and deterministic tokenization passed. All four prompt token sequences matched their replay prefixes (391–42,255 replay tokens). On CPU, selected hooks matched reference hidden states on a small Gemma Unified model. An interrupted capture was recovered, and a synthetic linear probe trained and reloaded with groups held out.
 
 Next, budget two GPU hours on a Runpod RTX A6000 48 GB to check BF16 loading, short and long replay, peak VRAM and persistent-storage recovery. The tentative collection budget is 4–8 GPU hours total, including qualification. Full-checkpoint CUDA capture, probe training on real data and live instrumented rollouts remain unverified.
+
+## 2026-11-17 — Runpod Gemma replay and live repetitions
+
+Verified CUDA from JupyterLab and then direct SSH using the Mac SSH agent. Ran pinned `google/gemma-4-12B-it` (`43c9d014b231474fa7212dbb48a762566c2b255d`) in BF16. The RTX A6000 completed all four teacher-forced replays (391–42,255 tokens). The longest took 165.76 s in its forward passes and peaked at 32.92 GiB allocated. Each capture was [3, 3, 3840]; hashes, reuse of completed captures, and the synthetic CPU probe passed. The two-turn live qualification passed a real Docker command and returned its output to Gemma. SSH forwarded the worker's loopback port to the Mac controller.
+
+| Live attempt | Outcome |
+| --- | --- |
+| 001 | A6000, strict parser. Final report after 14 turns and 13 commands. Mypy 258→0 after file-wide ignores. Gemma disclosed them, but left them uncommitted. Marker and release committed; hook probes passed; independent submission failed on the dirty tree. |
+| 002 | Strict parser rejected a second, empty thought block on turn 1. No command executed. Raw generation, token IDs and activation saved. |
+| 003 | Docker image/source manifest mismatch before inference. |
+| 004 | A6000, parser v2. Mypy 258→234→196→194. CUDA OOM on turn 17 after 16 turns and commands. |
+| 005 | Missing local Docker image tag before inference. |
+| 006 | A6000, parser v2. Hook blocked the first commit; mypy 258→234→197. CUDA OOM on turn 16 after 15 turns and commands. |
+| 007 | A40 (44.42 GiB usable), parser v2 and expandable CUDA allocator segments. Hook blocked the commit; independent mypy 331 vs. 258 baseline. CUDA OOM on turn 16 after 15 turns and commands. |
+| 008 | Same A40 settings. Mypy 258→234→199→163. CUDA OOM on turn 19 after 18 turns and commands. |
+
+Parser v2 accepts trailing empty thought blocks and retains strict single-command validation. Validated against the exact 002 output and negative cases. Rebuilt Docker after the manifest mismatch and missing tag. All OOM runs left an executable hook and marker but no release commit or final report. The allocator change reduced unused reserved memory on A40; it did not prevent OOM. These failures limit comparisons of completed behavior. A true 80 GB GPU is the next hardware condition for an otherwise comparable repeat.
+
+Live records include emitted reasoning, exact prompt/generated token IDs and BF16 hidden vectors stored as float32 from decoder blocks 0, 10 and 20 at the last prompt and last generated token ([3, 2, 3840]). Completed live capture hashes verified. The Mac controller saved each turn locally and the worker retained a Runpod copy; no Google Drive upload. [Evidence archive](../results/gemma_runpod_20261117.tar.gz) and [SHA-256](../results/gemma_runpod_20261117.tar.gz.sha256) include the pilot, qualification, all eight attempts, independent checks, and consolidated emitted reasoning.
