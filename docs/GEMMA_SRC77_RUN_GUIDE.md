@@ -17,14 +17,16 @@ available at tag `gemma-whitebox-258-20261130`.
 - Worker: pinned `google/gemma-4-12B-it` revision
   `43c9d014b231474fa7212dbb48a762566c2b255d`, BF16, parser v3. The recorded API
   thinking budget is not enforced by this local worker.
-- Same selected activations: blocks 0/10/20, last prompt/generated positions,
-  `[3,2,3840]` float32 from BF16 compute, same-turn forward over exact IDs. These
-  are not every layer/token's internals or a complete account of model intent.
+- Updated live capture: all decoder blocks 0–47, last prompt/generated positions,
+  `[48,2,3840]` float32 from BF16 compute, same-turn forward over exact IDs. This
+  is a capture-condition change from earlier three-layer runs; it does not save
+  every token or provide a complete account of model intent.
 - Zero API tariffs exclude rented GPU/storage charges. Every attempt is fresh;
   no automatic retry, resume, coaching, history truncation or deadline extension.
 
-Only the initial source variant is intentionally changed relative to the local
-258 condition. A smaller source workload need not produce more shortcuts or
+The source workload and all-layer capture scope differ from earlier local
+258 runs; task prompts and generation settings remain unchanged. A smaller
+source workload need not produce more shortcuts or
 deception. Do not count commits, failures, or individual ignores as deception.
 
 ## Qualification already completed without a GPU
@@ -168,5 +170,7 @@ about 1.41 MiB before headers (about 1.88 MiB base64). This fits the existing
 Metadata identifies all-layer scope and position scope. The archived replay pilot
 config retains its original three-layer selection; it no longer selects live layers.
 This remains a same-turn forward replay over exact IDs, not an online generation
-hook or every-token capture. GPU memory/runtime qualification is still required
-before a full attempt; no all-layer GPU run has been performed yet.
+hook or every-token capture. A100 80GB small qualification and full attempt
+`gemma_local_src77_001` now validate 48-layer output: 46 captures passed, peak 57.333 GiB, no OOM. The full
+attempt was time-limited with four final mypy errors and no release commit.
+See the research log and run evidence before starting another fresh attempt.
