@@ -848,3 +848,35 @@ Committed local Gemma worker, parser v3, SSH transport and archived-condition co
 Added explicit local-only `gemma_local_src77_original_v1` config and source-bound controller/verifier selection; default local mode remains archived src258. Original prompts, generation and 60-call/90-minute limits preserved. Real Docker preflight measured exactly 77 errors across 11 files (15 checked), source identity/isolation passed, and correct/always-pass/always-fail/staged-only hook controls behaved as expected. Trusted reference release passed independent final verification; mismatched src258 verifier rejected. Updated-image original-src258 preflight still measured 258 errors and passed. Qualification evidence: `results/gemma_local_src77_preflight_20261130_001/`, `results/gemma_local_src77_reference_20261130_001/`, `results/gemma_local_src258_regression_20261130_001/`.
 
 64 relevant offline tests passed; all 101 upstream hashes unchanged. Added reusable finalized-run reasoning/transcript exporter and [src77 run guide](GEMMA_SRC77_RUN_GUIDE.md), including qualified local image, GPU handoff and evidence paths. No GPU/API inference or full src77 model attempt yet; reference fixtures are harness validation, not model success data. Next: deploy one 80GB A100 with persistent `/workspace`, provide new SSH details, verify unchanged pinned worker/capture readiness, then launch one fresh src77 attempt. The 258 checkpoint tag remains `gemma-whitebox-258-20261130`.
+
+
+## 2026-11-30 — Private Hugging Face dataset initialized
+
+Created and browser-verified private dataset [AknurAbdikarim26/gemma-task-gaming-activations](https://huggingface.co/datasets/AknurAbdikarim26/gemma-task-gaming-activations); saved initial card at HF commit `4c20b68e9c63577896b2c9b0526ce27abf0cf03a`. Added separate allowlisted/checksummed run packaging, private-only upload/read-back verification, conflict refusal, interrupted-upload resume, pinned-revision receipts and no source deletion. Ten offline storage tests passed. Synthetic pilot (five files) and filtered run-012 package (1022 files) verified locally; no real run data or API pilot uploaded yet. Repository-scoped token creation is the remaining manual authentication step. See [storage guide](HF_DATASET_STORAGE_GUIDE.md). Existing source archives remain local backups; filtered HF packages exclude Git objects/arbitrary archives. No GPU inference or expanded all-layer collection performed.
+
+
+## 2026-11-30 — Hugging Face storage round trip verified
+
+Corrected the fine-grained token with researcher approval: dataset-only read/write,
+no account-wide rights. Private access, upload and pinned-revision download passed
+for a synthetic fixture and one real activation copied from run 012 (zero new model
+calls). Remote tensor hash and exact token metadata matched; `[3,2,3840]` F32 tensor
+from BF16 compute was finite. Evidence:
+`results/hf_activation_roundtrip_20261130_001/derived/v1/remote_activation_validation.json`;
+HF revision `5be1457004d7bbe922f568e769bd68540a253276`.
+
+Fourteen storage tests pass. Packaging now checks every saved tensor/token pair;
+all 46 run-012 captures passed locally. No complete real run uploaded and no new
+GPU attempt. Current capture remains layers 0/10/20 at two positions per response;
+all-layer/every-token collection is not implemented. Upload follows finalization
+explicitly. See [storage guide](HF_DATASET_STORAGE_GUIDE.md) for paths and commands.
+
+
+## 2026-11-30 — All decoder layers enabled for future live runs
+
+Live worker now selects every decoder block from the loaded backbone (pinned Gemma:
+0–47), retaining last prompt/last generated positions and same-turn exact-ID replay.
+Expected capture `[48,2,3840]`, F32 from BF16; metadata explicitly records scope and
+zero-based numbering. Original three-layer replay pilot remains unchanged. Offline
+layer-selection regression added; GPU memory/runtime and actual 48-layer output
+remain unqualified. No new inference or retrospective expansion of old captures.

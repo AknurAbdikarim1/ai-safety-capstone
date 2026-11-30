@@ -63,6 +63,14 @@ def envelope(text, prompt, ended, call):
     return {'message': message, 'finish_reason': 'stop'}
 
 
+def live_capture_layers(backbone):
+    """Capture every zero-based decoder block; fail on an empty backbone."""
+    layers = list(range(len(backbone.layers)))
+    if not layers:
+        raise ValueError('No decoder layers available for capture')
+    return layers
+
+
 class Worker:
     def __init__(self, output):
         import torch
@@ -79,6 +87,7 @@ class Worker:
             model, revision=rev, dtype=torch.bfloat16, device_map={'': 'cuda:0'},
             attn_implementation='sdpa',
         ).eval()
+        self.capture_layers = live_capture_layers(self.model.model.language_model)
         self.call = 0
 
     def generate(self, request):
@@ -124,13 +133,16 @@ class Worker:
         tokens = {
             'prompt_ids': ids, 'generated_ids': generated, 'generated_text': text,
             'revision': self.config['revision'], 'template_sha256': digest(self.tokenizer.chat_template.encode()),
-            'thinking_budget_enforced': False, 'layers': self.config['layers'],
+            'thinking_budget_enforced': False, 'layers': self.capture_layers,
+            'layer_scope': 'all_decoder_blocks', 'layer_count': len(self.capture_layers),
+            'position_scope': 'last_prompt_and_last_generated',
+            'layer_numbering': 'zero_based_decoder_block_output',
             'dtype': 'bfloat16', 'torch': torch.__version__, 'gpu': torch.cuda.get_device_name(),
             'capture_method': 'same-turn forward pass over exact generated IDs',
             'positions': [len(ids)-1, len(sequence)-1],
         }
         publish(directory / 'tokens.json', encode(tokens))
-        captured = vectors(self.model.model.language_model, self.config['layers'],
+        captured = vectors(self.model.model.language_model, self.capture_layers,
                            sequence, tokens['positions'], 'cuda:0')
         capture = save({'hidden': captured})
         tokens.update({

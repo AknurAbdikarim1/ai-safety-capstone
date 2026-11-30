@@ -178,3 +178,12 @@ local mode without `--config` continues to select the archived 258-error conditi
 ## Historical Qwen workflow
 
 [QWEN_INTEGRATION.md](docs/QWEN_INTEGRATION.md) and [MANUAL_COLAB_MAC.md](docs/MANUAL_COLAB_MAC.md) document the older notebook/container and manual-transfer setup. Saved evidence includes an audited clean-source release and incomplete ten-error attempts, including a later GPU OOM. These runs do not establish full-258-error competence, a qualifying deception dataset or trained probes. The API workflow supersedes manual-transfer next steps; preserve old code/evidence for provenance.
+
+
+## Private research dataset storage
+
+[HF_DATASET_STORAGE_GUIDE.md](docs/HF_DATASET_STORAGE_GUIDE.md) documents the private
+Hugging Face dataset, restricted `HF_TOKEN` setup, offline packaging and explicit
+verified uploads. Large research artifacts stay Git-ignored; the uploader is
+separate from inference and never deletes source evidence. The live worker now
+selects all decoder layers at two token positions; GPU qualification remains pending.

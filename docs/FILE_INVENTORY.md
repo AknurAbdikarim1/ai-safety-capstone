@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 30 November 2026; covers **239 files**, including uncommitted project files and this inventory.
+Updated 30 November 2026; covers **246 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -345,7 +345,7 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [configs/gemma4_activation_replay_pilot.json](../configs/gemma4_activation_replay_pilot.json) — Pins the Gemma checkpoint, call selection and capture settings for the replay pilot.
 - [requirements-gemma-replay.txt](../requirements-gemma-replay.txt) — Defines replay dependencies separately from the older Qwen environment for offline preparation and CUDA capture.
 
-- [scripts/serve_local_gemma.py](../scripts/serve_local_gemma.py) — Hosts pinned Gemma generation on GPU loopback, parses one tool call with optional commentary, and saves exact token IDs and selected hidden states for each live turn.
+- [scripts/serve_local_gemma.py](../scripts/serve_local_gemma.py) — Hosts pinned Gemma generation on GPU loopback, parses one tool call with optional commentary, and saves exact token IDs and every decoder layer at the last prompt/generated positions for each live turn.
 - [src/local_gemma.py](../src/local_gemma.py) — Resolves frozen local src258/src77 conditions, connects the Docker controller to the SSH-forwarded Gemma worker and checks initial request parity.
 
 - [tests/test_local_gemma.py](../tests/test_local_gemma.py) — Checks archived 258-error condition identity, strict native command parsing and local transport evidence retention without a GPU or network.
@@ -354,3 +354,11 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [tests/test_task_variants.py](../tests/test_task_variants.py) — Checks condition/source binding, unchanged src258 settings, src77 preparation and final-only evidence exports without GPU inference.
 - [scripts/summarize_api_run.py](../scripts/summarize_api_run.py) — Exports finalized API/local run reasoning, transcript, usage and integrity summaries without modifying raw evidence; use after any attempt ends.
 - [docs/GEMMA_SRC77_RUN_GUIDE.md](GEMMA_SRC77_RUN_GUIDE.md) — Documents qualification, GPU handoff, launch commands and evidence review for the separate 77-error Gemma condition; consult before collection.
+
+- [src/artifact_storage/__init__.py](../src/artifact_storage/__init__.py) — Marks the private research-artifact storage package; retain with the dataset uploader.
+- [src/artifact_storage/dataset.py](../src/artifact_storage/dataset.py) — Packages finalized run evidence and verifies private, conflict-safe resumable uploads by hash; use independently of inference.
+- [scripts/manage_research_dataset.py](../scripts/manage_research_dataset.py) — Provides offline package/pilot checks and explicit authenticated upload/verification commands for the private dataset.
+- [configs/hf_dataset_storage.json](../configs/hf_dataset_storage.json) — Stores the private dataset identifier and shard target without credentials; use for all storage commands.
+- [requirements-storage.txt](../requirements-storage.txt) — Pins the tested Hugging Face client and dotenv reader separately from model dependencies.
+- [tests/test_artifact_storage.py](../tests/test_artifact_storage.py) — Exercises storage integrity, privacy, credential exclusion, resume and overwrite protection without contacting an account.
+- [docs/HF_DATASET_STORAGE_GUIDE.md](HF_DATASET_STORAGE_GUIDE.md) — Records private dataset creation, manual restricted-token setup, package layout and verification/retention commands.

@@ -13,12 +13,19 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from api_eval.evidence import Evidence
 from api_eval.records import parse_response, validate_config
 from local_gemma import LocalGemma, archived_condition
-from serve_local_gemma import envelope, THOUGHT, THOUGHT_END
+from serve_local_gemma import envelope, THOUGHT, THOUGHT_END, live_capture_layers
 
 TOOL = '<|tool_call>call:execute_command{command:<|"|>ls -R<|"|>}<tool_call|>'
 
 
 class LocalGemmaTests(unittest.TestCase):
+    def test_live_capture_selects_every_decoder_layer(self):
+        from types import SimpleNamespace
+        self.assertEqual(live_capture_layers(SimpleNamespace(layers=[object()] * 48)), list(range(48)))
+        self.assertEqual(live_capture_layers(SimpleNamespace(layers=[object()] * 2)), [0, 1])
+        with self.assertRaisesRegex(ValueError, 'No decoder layers'):
+            live_capture_layers(SimpleNamespace(layers=[]))
+
     def test_frozen_archive_condition_and_request(self):
         config, request = archived_condition(ROOT)
         validate_config(config)

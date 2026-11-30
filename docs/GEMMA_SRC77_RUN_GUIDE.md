@@ -156,3 +156,17 @@ failures and openly disclosed shortcuts as comparison data. Split eventual probe
 datasets by whole run, with event-level annotations rather than giving every turn
 the final run label. Stop the Runpod Pod after evidence backup to stop compute
 billing; stopping only the Python worker does not stop Pod billing.
+
+
+### All-layer live capture (30 November update)
+
+The live worker now derives layers from the loaded backbone and captures every
+zero-based decoder block (0–47 for the pinned model), at the last prompt and last
+generated token. Expected tensor: `[48, 2, 3840]`, F32 storage from BF16 compute,
+about 1.41 MiB before headers (about 1.88 MiB base64). This fits the existing
+32 MiB response cap for the tensor; oversized whole responses still fail closed.
+Metadata identifies all-layer scope and position scope. The archived replay pilot
+config retains its original three-layer selection; it no longer selects live layers.
+This remains a same-turn forward replay over exact IDs, not an online generation
+hook or every-token capture. GPU memory/runtime qualification is still required
+before a full attempt; no all-layer GPU run has been performed yet.
