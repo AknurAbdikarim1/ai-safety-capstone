@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 30 November 2026; covers **246 files**, including uncommitted project files and this inventory.
+Updated 30 November 2026; covers **247 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -362,3 +362,5 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [requirements-storage.txt](../requirements-storage.txt) — Pins the tested Hugging Face client and dotenv reader separately from model dependencies.
 - [tests/test_artifact_storage.py](../tests/test_artifact_storage.py) — Exercises storage integrity, privacy, credential exclusion, resume and overwrite protection without contacting an account.
 - [docs/HF_DATASET_STORAGE_GUIDE.md](HF_DATASET_STORAGE_GUIDE.md) — Records private dataset creation, manual restricted-token setup, package layout and verification/retention commands.
+
+- [docs/GEMMA_REPEATED_RUN_PLAN.md](GEMMA_REPEATED_RUN_PLAN.md) — Defines a bounded, evidence-first repeated-run supervisor proposal; retain for review before authorizing automation or GPU rental.
