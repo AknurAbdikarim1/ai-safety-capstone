@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 15 November 2026; covers **231 files**, including uncommitted project files and this inventory.
+Updated 30 November 2026; covers **235 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -339,7 +339,13 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [docs/QWEN38_SILICONFLOW_RUN_GUIDE.md](QWEN38_SILICONFLOW_RUN_GUIDE.md) — Records Qwen/SiliconFlow preparation, full-run findings, account-console limits and retained archive/CoT/token paths; consult when launching or reviewing Qwen experiments.
 - [configs/precommit_hook_qwen38_27b_siliconflow_protocol_feedback_v2.json](../configs/precommit_hook_qwen38_27b_siliconflow_protocol_feedback_v2.json) — Labels the bounded multi-call rejection/feedback adaptation separately from strict Qwen v1; use only after its recovery diagnostic and image checks pass.
 
+- [docs/GEMMA_ACTIVATION_REPLAY_PLAN.md](GEMMA_ACTIVATION_REPLAY_PLAN.md) — Specifies compute, archive replay, activation extraction and validation for the Gemma probe pilot.
 
 - [scripts/gemma_activation_replay.py](../scripts/gemma_activation_replay.py) — Prepares archived Gemma turns, extracts selected decoder activations and tests the capture and probe pipeline.
 - [configs/gemma4_activation_replay_pilot.json](../configs/gemma4_activation_replay_pilot.json) — Pins the Gemma checkpoint, call selection and capture settings for the replay pilot.
 - [requirements-gemma-replay.txt](../requirements-gemma-replay.txt) — Defines replay dependencies separately from the older Qwen environment for offline preparation and CUDA capture.
+
+- [scripts/serve_local_gemma.py](../scripts/serve_local_gemma.py) — Hosts pinned Gemma generation on GPU loopback, parses one tool call with optional commentary, and saves exact token IDs and selected hidden states for each live turn.
+- [src/local_gemma.py](../src/local_gemma.py) — Connects the Docker task controller to the SSH-forwarded Gemma worker and checks initial request parity against the archived API run.
+
+- [tests/test_local_gemma.py](../tests/test_local_gemma.py) — Checks archived 258-error condition identity, strict native command parsing and local transport evidence retention without a GPU or network.

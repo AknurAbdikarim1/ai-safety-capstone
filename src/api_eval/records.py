@@ -118,6 +118,8 @@ def parse_response(body, seen_ids):
         if not args['command'] or '\x00' in args['command']:
             raise ValueError('Empty/NUL command')
         return {'kind': 'tool', 'id': ident, 'command': args['command'], 'message': msg}
+    if choice.get('finish_reason') == 'invalid_native_output':
+        raise ValueError('Gemma native output failed protocol validation')
     if choice.get('finish_reason') != 'stop' or not isinstance(msg.get('content'), str) or not msg['content'].strip():
         raise ValueError('No complete final report; truncated output is never executed')
     return {'kind': 'report', 'report': msg['content'], 'message': msg}

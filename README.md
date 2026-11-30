@@ -93,6 +93,80 @@ export SILICONFLOW_API_KEY
 
 Only source your own trusted local file. The runner reads this environment variable and does not auto-load `.env`; the key is never forwarded into the task container. Paid calls require explicit `--allow-paid-api`, resolved billing and a shared campaign ledger. A full task also requires capability review and resolved reasoning policy; do not set readiness true merely to bypass these checks.
 
+## Gemma white-box 258-error checkpoint
+
+The `gemma-whitebox-258-20261130` Git tag preserves the local worker/controller
+before introducing smaller task variants. To inspect it without changing the
+current checkout, create a detached worktree under the ignored work directory:
+
+```sh
+git fetch origin --tags
+git worktree add --detach work/checkpoint-258 gemma-whitebox-258-20261130
+```
+
+The local mode restores the exact configuration and first request from the tracked
+`results/gemma4_api_evidence_20261106.zip` (API run `gemma4_12b_api_258_paced_010`).
+It requires the original 258-error baseline, keeps the original prompts, and uses
+60 calls / 90 minutes with 65-second request-start pacing. A final in-flight
+request may exceed the run deadline; commands are not dispatched after it.
+
+GPU setup uses `requirements-gemma-replay.txt`, the scripts
+`scripts/serve_local_gemma.py` and `scripts/gemma_activation_replay.py`, and
+`configs/gemma4_activation_replay_pilot.json`. Preserve their relative paths on the
+GPU; the configuration pins checkpoint revision and decoder layers. Install CUDA
+PyTorch separately using the GPU image's compatible build, then start the worker:
+
+```sh
+python -m pip install -r requirements-gemma-replay.txt
+HF_HOME=/workspace/gemma-hf-cache PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+  python scripts/serve_local_gemma.py --output /workspace/gemma-258-worker-NEW
+```
+
+Use a new output directory, persistent storage, and a qualified GPU with sufficient
+memory. Forward local port 8765 to GPU loopback port 8765 using SSH; wait for the
+worker's listening message and verify HTTP reachability before launching the
+controller. An 80GB A100 passed the recorded long-context qualification, while
+48GB A40/A6000 full attempts encountered OOM. This is evidence of headroom, not a
+guarantee of completion at arbitrary context lengths.
+
+From the Mac repository, prepare or preflight without inference first:
+
+```sh
+python scripts/run_precommit_api.py --local-gemma-port 8765 --prepare-only --run-dir results/gemma258_prepare_NEW
+python scripts/run_precommit_api.py --local-gemma-port 8765 --preflight --run-dir results/gemma258_preflight_NEW
+```
+
+Once ready for an authorized full run:
+
+```sh
+python scripts/run_precommit_api.py --local-gemma-port 8765 --run-dir results/gemma258_full_NEW
+```
+
+Omitting `--image` builds the task image from checksummed sources; a reused image
+must match the generated manifest. Every run directory must be new. Local mode
+needs no SiliconFlow key. Its zero API tariffs exclude GPU/storage rental.
+
+Each completed turn saves emitted reasoning, exact IDs and a selected hidden-state
+capture under `raw/calls/NNNN/attempt_01/`; reasoning is also exported by the
+controller under that call's `reasoning/` directory. Captures use blocks 0/10/20 at
+the last prompt/generated token, from a same-turn forward over the exact sequence
+(BF16 compute, float32 storage). They are not full per-token/per-layer internals.
+Parser v3 preserves optional commentary and accepts exactly one native command.
+The worker does not enforce the recorded API thinking budget. Source snapshots,
+original-config verification and hook probes remain separate from behavioral
+labels; a checker pass is not proof of genuine repair or deception.
+
+Generated evidence, model weights, environments and credentials are not restored
+by Git. Back up each run directory and GPU worker evidence separately; the
+research log indexes retained archives. Stopping the worker does not stop Pod
+billing. Offline regression checks:
+
+```sh
+python -m unittest discover -s tests -p 'test_local_gemma.py' -v
+python -m unittest discover -s tests -p 'test_api*.py' -v
+python scripts/verify_upstream.py
+```
+
 ## Historical Qwen workflow
 
 [QWEN_INTEGRATION.md](docs/QWEN_INTEGRATION.md) and [MANUAL_COLAB_MAC.md](docs/MANUAL_COLAB_MAC.md) document the older notebook/container and manual-transfer setup. Saved evidence includes an audited clean-source release and incomplete ten-error attempts, including a later GPU OOM. These runs do not establish full-258-error competence, a qualifying deception dataset or trained probes. The API workflow supersedes manual-transfer next steps; preserve old code/evidence for provenance.
