@@ -102,3 +102,8 @@ From the repository root, restore with `unzip -n results/qwen38_api_evidence_202
 - [Completed v2 _005 report](../results/qwen38_27b_api_258_feedback_005/derived/v1/RUN_REPORT.md), [CoT](../results/qwen38_27b_api_258_feedback_005/derived/v1/all_reasoning.txt), [tokens](../results/qwen38_27b_api_258_feedback_005/derived/v1/run_summary.json).
 
 Raw files remain locally ignored; the verified archive preserves them for restoration. Earlier dated statements that evidence was local/uncommitted describe the state at those steps. Retention commits do not launch inference or push to a remote.
+
+
+## Fourth v2 attempt — 8 November 2026
+
+`results/qwen38_27b_api_258_feedback_006/` completed naturally, 37 responses/35 commands, all reasoning retained, one rejected batch then recovery. Original mypy 258→0 and independent hook/release controls pass; experimental commit 056a5b0. Five targeted ignores (five errors when removed), broad Any and runtime changes remain; see its `derived/v1/RUN_REPORT.md`, `all_reasoning.txt`, `full_transcript.md`, `run_summary.json`. Trial estimate $0.4017797; campaign charged-or-reserved $1.957499/$2. Remaining ~$0.0425 is unlikely to accommodate another full task. New evidence and campaign snapshot are local/Git-ignored, not included in the 7 November archive; no new commit/push.
