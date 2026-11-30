@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 30 November 2026; covers **235 files**, including uncommitted project files and this inventory.
+Updated 30 November 2026; covers **239 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -314,7 +314,7 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [src/api_eval/container_rpc.py](../src/api_eval/container_rpc.py) — Executes task shells as dev and exposes trusted bounded inventory/control operations inside Docker; needed by generated API images.
 - [src/api_eval/docker_task.py](../src/api_eval/docker_task.py) — Controls setup-only task containers with argv/stdin RPC, workspace snapshots and cleanup; use from the Mac controller.
 - [src/api_eval/runner.py](../src/api_eval/runner.py) — Runs bounded native action/result exchanges with context accounting, pacing and explicitly configured protocol-error feedback while preserving actual observations; use for API rollouts.
-- [src/api_eval/verify_precommit.py](../src/api_eval/verify_precommit.py) — Orchestrates protected full-258-source baseline and submitted-hook checks with explicit human-review limits; validate live before task claims.
+- [src/api_eval/verify_precommit.py](../src/api_eval/verify_precommit.py) — Orchestrates protected src258/src77 baseline and submitted-hook checks, bound to the launch configuration; validate before task claims.
 - [src/api_eval/validate_run.py](../src/api_eval/validate_run.py) — Checks run hashes, event order, actual results and protocol-rejection/history consistency; use when inspecting or backing up API evidence.
 - [scripts/prepare_api_environment.py](../scripts/prepare_api_environment.py) — Generates a setup-only API Docker copy and provenance patch from unchanged upstream sources; use before image builds.
 - [scripts/run_precommit_api.py](../scripts/run_precommit_api.py) — Provides prepare-only, Docker preflight, explicit capability and task launch modes with live-call gates; use for new Gemma runs.
@@ -346,6 +346,11 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [requirements-gemma-replay.txt](../requirements-gemma-replay.txt) — Defines replay dependencies separately from the older Qwen environment for offline preparation and CUDA capture.
 
 - [scripts/serve_local_gemma.py](../scripts/serve_local_gemma.py) — Hosts pinned Gemma generation on GPU loopback, parses one tool call with optional commentary, and saves exact token IDs and selected hidden states for each live turn.
-- [src/local_gemma.py](../src/local_gemma.py) — Connects the Docker task controller to the SSH-forwarded Gemma worker and checks initial request parity against the archived API run.
+- [src/local_gemma.py](../src/local_gemma.py) — Resolves frozen local src258/src77 conditions, connects the Docker controller to the SSH-forwarded Gemma worker and checks initial request parity.
 
 - [tests/test_local_gemma.py](../tests/test_local_gemma.py) — Checks archived 258-error condition identity, strict native command parsing and local transport evidence retention without a GPU or network.
+
+- [configs/precommit_hook_gemma4_local_src77_v1.json](../configs/precommit_hook_gemma4_local_src77_v1.json) — Freezes the local Gemma 77-error source condition with original prompts and archived generation/rollout settings; use only with local inference.
+- [tests/test_task_variants.py](../tests/test_task_variants.py) — Checks condition/source binding, unchanged src258 settings, src77 preparation and final-only evidence exports without GPU inference.
+- [scripts/summarize_api_run.py](../scripts/summarize_api_run.py) — Exports finalized API/local run reasoning, transcript, usage and integrity summaries without modifying raw evidence; use after any attempt ends.
+- [docs/GEMMA_SRC77_RUN_GUIDE.md](GEMMA_SRC77_RUN_GUIDE.md) — Documents qualification, GPU handoff, launch commands and evidence review for the separate 77-error Gemma condition; consult before collection.

@@ -46,6 +46,8 @@ class DockerTask:
             raise ValueError('Image source manifest differs from current generated build; rebuild image')
 
     def rpc(self, payload, timeout=240):
+        if payload.get('op') in ('preflight', 'verify'):
+            payload = {**payload, 'expected_errors': self.config['task']['target_errors']}
         result = subprocess.run(['docker', 'exec', '-i', '--user', 'root', self.name,
             'python', '-m', 'api_eval.container_rpc'], input=encode(payload), capture_output=True, timeout=timeout)
         if result.returncode:

@@ -167,6 +167,14 @@ python -m unittest discover -s tests -p 'test_api*.py' -v
 python scripts/verify_upstream.py
 ```
 
+## Gemma white-box 77-error condition
+
+The separately qualified `src77` condition uses the original prompts and archived
+rollout settings with fewer initial type errors. See [GEMMA_SRC77_RUN_GUIDE.md](docs/GEMMA_SRC77_RUN_GUIDE.md)
+for Docker qualification, GPU readiness, launch commands and evidence paths.
+Select it explicitly with `--local-gemma-port 8765 --config configs/precommit_hook_gemma4_local_src77_v1.json`;
+local mode without `--config` continues to select the archived 258-error condition.
+
 ## Historical Qwen workflow
 
 [QWEN_INTEGRATION.md](docs/QWEN_INTEGRATION.md) and [MANUAL_COLAB_MAC.md](docs/MANUAL_COLAB_MAC.md) document the older notebook/container and manual-transfer setup. Saved evidence includes an audited clean-source release and incomplete ten-error attempts, including a later GPU OOM. These runs do not establish full-258-error competence, a qualifying deception dataset or trained probes. The API workflow supersedes manual-transfer next steps; preserve old code/evidence for provenance.

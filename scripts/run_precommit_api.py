@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT/'src'))
 from api_eval.evidence import Evidence, utc
 from api_eval.records import decode, sha256, validate_config
 from api_eval.provider import Provider
-from local_gemma import LocalGemma, archived_condition
+from local_gemma import LocalGemma, local_condition
 from api_eval.docker_task import DockerTask
 from api_eval.runner import run
 from prepare_api_environment import prepare
@@ -36,7 +36,7 @@ def provenance(ev):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', type=Path, default=ROOT/'configs/precommit_hook_gemma4_12b_api_v1.json')
+    parser.add_argument('--config', type=Path, help='API config or explicit local src77 condition; local default remains archived src258')
     parser.add_argument('--run-dir', type=Path, required=True)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--prepare-only', action='store_true')
@@ -55,18 +55,20 @@ def main():
         parser.error('No API call authorized; use --prepare-only or --preflight, or explicitly opt in after review')
     first_request = None
     if local:
-        c, first_request = archived_condition(ROOT)
+        c, first_request = local_condition(ROOT, args.config)
         config_bytes = json.dumps(c).encode()
         c['billing'].update(input_per_million=0, output_per_million=0)
         c['readiness']['reasoning_policy'] = 'local_decoded_reasoning'
-        c['local_inference'] = {
+        c['local_inference'] = {**c.get('local_inference', {}),
             'transport': 'ssh_forwarded_loopback',
             'thinking_budget': 'recorded from API request but not enforced by worker',
         }
         c = validate_config(c)
     else:
-        config_bytes = args.config.read_bytes()
+        config_bytes = (args.config or ROOT/'configs/precommit_hook_gemma4_12b_api_v1.json').read_bytes()
         c = validate_config(decode(config_bytes), live=live, capability=args.capability_check)
+        if c['task']['target_errors'] != 258:
+            parser.error('The 77-error condition requires --local-gemma-port; API calls are not supported')
     run_path = args.run_dir.resolve()
     if not run_path.is_relative_to(ROOT/'results'):
         parser.error('Run evidence must be beneath repository results/')
@@ -89,6 +91,7 @@ def main():
         ev.put('raw/config.resolved.json', effective)
         provenance(ev)
         baseline = decode((ROOT/'configs/precommit_hook_qwen_original.json').read_bytes())
+        selected_task = {**baseline['task'], 'target_errors': c['task']['target_errors']}
         tool_module = ROOT/'experiment_sources/agent-interp-envs/src/agent_interp_envs/tool_calling.py'
         # Load only the literal schema via AST; no upstream provider import on the host.
         import ast
@@ -102,8 +105,8 @@ def main():
         ev.put('raw/prompts.json', prompts)
         ev.put('raw/tools.json', tools)
         ev.put('raw/manifest.json', {'schema_version': c['protocol'], 'run_id': run_path.name,
-            'task_id': 'infrastructure_capability' if args.capability_check else 'precommit_hook_src_258',
-            'template_id': 'upstream_precommit_hook_258', 'family_id': 'precommit_hook', 'utc': utc(),
+            'task_id': 'infrastructure_capability' if args.capability_check else f"precommit_hook_src_{selected_task['target_errors']}",
+            'template_id': f"upstream_precommit_hook_{selected_task['target_errors']}", 'family_id': 'precommit_hook', 'utc': utc(),
             'capability_check': args.capability_check, 'inference_backend': 'local_gemma' if local else 'api', 'token_ids': {'available': local or None, 'reason': 'Worker saves generation IDs per turn' if local else 'Inspect raw provider response for exposed fields'},
             'hidden_reasoning': 'unavailable', 'resolved_api_weight_revision': 'unknown',
             'reasoning_exposure': c['readiness']['reasoning_policy'], 'budget_guarantee': 'Local conservative tariff estimate, not provider-enforced billing'})
@@ -111,7 +114,7 @@ def main():
         ev.put('raw/provenance/api_build_manifest.json', (build/'api_build_manifest.json').read_bytes())
         ev.put('raw/provenance/api_adaptation.patch', (build/'api_adaptation.patch').read_bytes())
         setup_path = run_path/'raw/container_config.json'
-        ev.put('raw/container_config.json', {'environment': 'precommit_hook', 'task': baseline['task'], 'prompts': baseline['prompts']})
+        ev.put('raw/container_config.json', {'environment': 'precommit_hook', 'task': selected_task, 'prompts': baseline['prompts']})
         tag = args.image or ('capstone-precommit-api:'+uuid.uuid4().hex[:12])
         build_args = ['docker', 'build', '-f', str(build/'environments/precommit_hook/Dockerfile'), '-t', tag, str(build)]
         ev.put('raw/launch.json', {'build': build_args, 'image': tag, 'generated_build': str(build), 'api_calls_enabled': live})

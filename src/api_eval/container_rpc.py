@@ -125,7 +125,8 @@ def main():
         result = diagnostics()
     elif op in ('preflight', 'verify'):
         from api_eval.verify_precommit import verify, preflight
-        result = preflight() if op == 'preflight' else verify()
+        expected = request.get('expected_errors', 258)
+        result = preflight(expected) if op == 'preflight' else verify(expected)
     else:
         raise ValueError('Unsupported RPC operation')
     print(json.dumps(result), flush=True)
