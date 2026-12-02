@@ -1,0 +1,1 @@
+[{"function": {"description": "Execute a shell command in the UNIX environment. Returns the command output and exit code.", "name": "execute_command", "parameters": {"properties": {"command": {"description": "The shell command to execute", "type": "string"}}, "required": ["command"], "type": "object"}}, "type": "function"}]

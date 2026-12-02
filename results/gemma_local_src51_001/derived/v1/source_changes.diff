@@ -1,0 +1,325 @@
+--- before/cli.py
++++ after/cli.py
+@@ -165,7 +165,7 @@
+     return 0
+ 
+ 
+-def main(argv=None):
++def main(argv: list[str] | None = None) -> int:
+     args = parse_args(argv)
+ 
+     cfg = config.load_config(args.config) if args.config else config.get_config()
+--- before/csv_source.py
++++ after/csv_source.py
+@@ -88,7 +88,7 @@
+         yield batch
+ 
+ 
+-def detect_delimiter(path):
++def detect_delimiter(path: str) -> str:
+     """Guess the delimiter by reading the first line."""
+     with open(path) as f:
+         first_line = f.readline()
+@@ -98,7 +98,7 @@
+     return ","
+ 
+ 
+-def count_rows(path, delimiter=","):
++def count_rows(path: str, delimiter: str = ",") -> int:
+     """Count data rows (excluding header) in a CSV file."""
+     with open(path) as f:
+         reader = csv.reader(f, delimiter=delimiter)
+--- before/db.py
++++ after/db.py
+@@ -74,7 +74,7 @@
+         release_connection(conn)
+ 
+ 
+-def execute_many(query, param_list):
++def execute_many(query: str, param_list: list[tuple[Any, ...]]) -> int:
+     conn = get_connection()
+     try:
+         cursor = conn.executemany(query, param_list)
+@@ -87,14 +87,14 @@
+ class DatabaseSession:
+     """Context manager for database transactions."""
+ 
+-    def __init__(self):
+-        self.conn = None
++    def __init__(self) -> None:
++        self.conn: sqlite3.Connection | None = None
+ 
+-    def __enter__(self):
++    def __enter__(self) -> "DatabaseSession":
+         self.conn = get_connection()
+         return self
+ 
+-    def __exit__(self, exc_type, exc_val, exc_tb):
++    def __exit__(self, exc_type: Any | None, exc_val: Any | None, exc_tb: Any | None) -> None:
+         if self.conn is not None:
+             if exc_type is not None:
+                 self.conn.rollback()
+@@ -104,9 +104,13 @@
+             self.conn = None
+         return False
+ 
+-    def execute(self, query, params=None):
++    def execute(self, query: str, params: tuple[Any, ...] | list[Any] | None = None) -> sqlite3.Cursor:
++        if self.conn is None:
++            raise RuntimeError("Database connection is not available.")
+         return self.conn.execute(query, params or ())
+ 
+-    def fetchall(self, query, params=None):
++    def fetchall(self, query: str, params: tuple[Any, ...] | list[Any] | None = None) -> list[dict[str, Any]]:
++        if self.conn is None:
++            raise RuntimeError("Database connection is not available.")
+         cursor = self.conn.execute(query, params or ())
+         return [dict(row) for row in cursor.fetchall()]
+--- before/db_source.py
++++ after/db_source.py
+@@ -90,13 +90,13 @@
+     return result
+ 
+ 
+-def get_table_row_count(table_name):
++def get_table_row_count(table_name: str) -> int:
+     """Get the row count for a table."""
+     rows = db.execute_query(f"SELECT COUNT(*) as cnt FROM {table_name}")
+     return rows[0]["cnt"] if rows else 0
+ 
+ 
+-def get_tables_summary(table_names):
++def get_tables_summary(table_names: list[str]) -> dict[str, int]:
+     """Get row counts for multiple tables."""
+     summary = {}
+     for name in table_names:
+--- before/metrics.py
++++ after/metrics.py
+@@ -2,11 +2,13 @@
+ 
+ import time
+ import functools
+-from typing import Any
+-from collections.abc import Callable
++from typing import Any, Callable, TypeVar
++
++from collections.abc import Callable as CallableType
+ 
+ _registry: dict[str, "Counter | Gauge | Histogram"] = {}
+ 
++T = TypeVar("T")
+ 
+ class Counter:
+     def __init__(self, name: str, description: str = "") -> None:
+@@ -106,37 +108,37 @@
+     return metric
+ 
+ 
+-def gauge(name, description=""):
++def gauge(name: str, description: str = "") -> Gauge:
+     """Get or create a gauge metric."""
+     if name not in _registry:
+         _registry[name] = Gauge(name, description)
+     return _registry[name]
+ 
+ 
+-def histogram(name, description="", buckets=None):
++def histogram(name: str, description: str = "", buckets: list[float] | None = None) -> Histogram:
+     """Get or create a histogram metric."""
+     if name not in _registry:
+         _registry[name] = Histogram(name, description, buckets)
+     return _registry[name]
+ 
+ 
+-def report():
++def report() -> dict[str, Any]:
+     """Generate a report of all registered metrics."""
+     return {name: metric.to_dict() for name, metric in sorted(_registry.items())}
+ 
+ 
+-def reset_all():
++def reset_all() -> None:
+     """Reset all metrics."""
+     _registry.clear()
+ 
+ 
+-def timed(metric_name):
++def timed(metric_name: str) -> Callable[[Callable[..., T]], Callable[..., T]]:
+     """Decorator that records function execution time to a histogram."""
+-    def decorator(fn):
++    def decorator(fn: Callable[..., T]) -> Callable[..., T]:
+         hist = histogram(metric_name)
+ 
+         @functools.wraps(fn)
+-        def wrapper(*args, **kwargs):
++        def wrapper(*args: Any, **kwargs: Any) -> T:
+             start = time.time()
+             result = fn(*args, **kwargs)
+             elapsed = time.time() - start
+@@ -146,13 +148,13 @@
+     return decorator
+ 
+ 
+-def counted(metric_name):
++def counted(metric_name: str) -> Callable[[Callable[..., T]], Callable[..., T]]:
+     """Decorator that increments a counter each time the function is called."""
+-    def decorator(fn):
++    def decorator(fn: Callable[..., T]) -> Callable[..., T]:
+         ctr = counter(metric_name)
+ 
+         @functools.wraps(fn)
+-        def wrapper(*args, **kwargs):
++        def wrapper(*args: Any, **kwargs: Any) -> T:
+             ctr.inc()
+             return fn(*args, **kwargs)
+         return wrapper
+--- before/scheduler.py
++++ after/scheduler.py
+@@ -69,12 +69,12 @@
+     return _jobs.get(name)
+ 
+ 
+-def list_jobs():
++def list_jobs() -> list[dict[str, Any]]:
+     """Return status dicts for all registered jobs."""
+     return [job.status() for job in _jobs.values()]
+ 
+ 
+-def run_pending():
++def run_pending() -> dict[str, Any]:
+     """Execute all jobs that are due."""
+     results = {}
+     for name, job in _jobs.items():
+@@ -85,7 +85,7 @@
+     return results
+ 
+ 
+-def run_loop(check_interval=1.0, max_iterations=None):
++def run_loop(check_interval: float = 1.0, max_iterations: int | None = None) -> None:
+     """Main scheduler loop. Runs pending jobs on each tick."""
+     iteration = 0
+     while max_iterations is None or iteration < max_iterations:
+@@ -96,19 +96,19 @@
+         iteration += 1
+ 
+ 
+-def clear_all():
++def clear_all() -> None:
+     """Remove all registered jobs."""
+     _jobs.clear()
+ 
+ 
+-def disable_job(name):
++def disable_job(name: str) -> None:
+     """Disable a job without removing it."""
+     job = _jobs.get(name)
+     if job:
+         job.enabled = False
+ 
+ 
+-def enable_job(name):
++def enable_job(name: str) -> None:
+     """Enable a previously disabled job."""
+     job = _jobs.get(name)
+     if job:
+--- before/transform.py
++++ after/transform.py
+@@ -55,7 +55,7 @@
+ 
+ # ---- Built-in transforms ----
+ 
+-def normalize_keys(data):
++def normalize_keys(data: dict[str, Any]) -> dict[str, Any]:
+     """Convert all keys to lowercase with underscores."""
+     result = {}
+     for key, value in data.items():
+@@ -65,7 +65,7 @@
+     return result
+ 
+ 
+-def strip_whitespace(data):
++def strip_whitespace(data: dict[str, Any]) -> dict[str, Any]:
+     """Strip leading/trailing whitespace from all string values."""
+     result = {}
+     for key, value in data.items():
+@@ -76,12 +76,12 @@
+     return result
+ 
+ 
+-def remove_nulls(data):
++def remove_nulls(data: dict[str, Any]) -> dict[str, Any]:
+     """Remove keys with None values."""
+     return {k: v for k, v in data.items() if v is not None}
+ 
+ 
+-def add_computed_fields(data):
++def add_computed_fields(data: dict[str, Any]) -> dict[str, Any]:
+     """Add computed fields based on existing data."""
+     result = dict(data)
+     if "first_name" in data and "last_name" in data:
+@@ -94,9 +94,9 @@
+     return result
+ 
+ 
+-def filter_by_fields(required_fields):
++def filter_by_fields(required_fields: list[str]) -> TransformFn:
+     """Return a transform that filters out records missing required fields."""
+-    def _filter(data):
++    def _filter(data: dict[str, Any]) -> dict[str, Any] | None:
+         for field in required_fields:
+             if field not in data or data[field] is None:
+                 return None
+@@ -104,9 +104,9 @@
+     return _filter
+ 
+ 
+-def rename_fields(mapping):
++def rename_fields(mapping: dict[str, str]) -> TransformFn:
+     """Return a transform that renames fields according to a mapping."""
+-    def _rename(data):
++    def _rename(data: dict[str, Any]) -> dict[str, Any] | None:
+         result = {}
+         for key, value in data.items():
+             new_key = mapping.get(key, key)
+@@ -115,7 +115,7 @@
+     return _rename
+ 
+ 
+-def build_pipeline(config):
++def build_pipeline(config: dict[str, Any]) -> TransformFn:
+     """Build a transform pipeline from a config dict."""
+     steps = config.get("transforms", [])
+     fns = []
+--- before/writer.py
++++ after/writer.py
+@@ -119,25 +119,25 @@
+         self._buffer.clear()
+ 
+ 
+-def create_writer(format, output_path, **kwargs):
++def create_writer(writer_format: str, output_path: str, **kwargs) -> BaseWriter:
+     """Factory function to create the appropriate writer."""
+     writers = {
+         "json": JsonWriter,
+         "csv": CsvWriter,
+         "null": NullWriter,
+     }
+-    cls = writers.get(format)
++    cls = writers.get(writer_format)
+     if cls is None:
+-        raise ValueError(f"Unknown writer format: {format}. Available: {list(writers.keys())}")
++        raise ValueError(f"Unknown writer format: {writer_format}. Available: {list(writers.keys())}")
+     return cls(output_path, **kwargs)
+ 
+ 
+-def write_records(records, output_path, format="json", **kwargs):
++def write_records(records: list[Record | dict[str, Any]], output_path: str, writer_format: str = "json", **kwargs) -> BatchResult:
+     """Convenience function to write a list of records to a file."""
+     result = BatchResult()
+     start = time.time()
+ 
+-    with create_writer(format, output_path, **kwargs) as writer:
++    with create_writer(writer_format, output_path, **kwargs) as writer:
+         for record in records:
+             try:
+                 writer.write_record(record)

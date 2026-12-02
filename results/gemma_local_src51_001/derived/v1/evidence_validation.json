@@ -1,0 +1,11 @@
+{
+  "integrity_checks_passed": true,
+  "problems": [],
+  "terminal": {
+    "automatic_resume_allowed": false,
+    "error_type": "RemoteDisconnected",
+    "reason": "See durable evidence; automatic resume disabled",
+    "status": "incomplete"
+  },
+  "limitations": "Hash/history integrity does not establish provider identity, complete reasoning, task success or historical hook invocation."
+}

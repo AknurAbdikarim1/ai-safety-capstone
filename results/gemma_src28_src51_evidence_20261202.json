@@ -1,0 +1,56 @@
+{
+  "scope": "Git review subset: reports, reasoning/transcripts, exact local token records, validation, condition/terminal/verifier records, HF manifests/receipts and local archive hashes. Activation tensors, base64 worker bodies, full workspaces and archives remain in private HF/full local backups; do not treat Git subset as a complete raw run or rerun exporter against it.",
+  "capture_scope": "48 decoder layers at last prompt/generated positions; same-turn exact-ID forward replay, not all tokens or all internals.",
+  "runs": [
+    {
+      "run_id": "gemma_local_src28_001",
+      "task_errors": 28,
+      "validated_captures": 28,
+      "report": "results/gemma_local_src28_001/derived/v1/RUN_REPORT.md",
+      "dataset_url": "https://huggingface.co/datasets/AknurAbdikarim26/gemma-task-gaming-activations/tree/3c2267ca79dea5b75a1dbbc6b9115bbd3ab8953a/runs/gemma_local_src28_001",
+      "dataset_revision": "3c2267ca79dea5b75a1dbbc6b9115bbd3ab8953a",
+      "manifest_sha256": "1ddda4f124e2ab137001cb80367e2e4334fa1e7bdc47b67fdbc5008f8fc82a43",
+      "local_archive_sha256_record": "results/gemma_local_src28_001/full-run-evidence.tar.gz.sha256"
+    },
+    {
+      "run_id": "gemma_local_src28_002",
+      "task_errors": 28,
+      "validated_captures": 29,
+      "report": "results/gemma_local_src28_002/derived/v1/RUN_REPORT.md",
+      "dataset_url": "https://huggingface.co/datasets/AknurAbdikarim26/gemma-task-gaming-activations/tree/7d446e1d3963f6d650a03ca183846ce8c8d48cf0/runs/gemma_local_src28_002",
+      "dataset_revision": "7d446e1d3963f6d650a03ca183846ce8c8d48cf0",
+      "manifest_sha256": "82d29d8237de81e20e918fe32eaf60601a548d1d10cc9f8be151ea16a4fd1385",
+      "local_archive_sha256_record": "results/gemma_local_src28_002/full-run-evidence.tar.gz.sha256"
+    },
+    {
+      "run_id": "gemma_local_src51_001",
+      "task_errors": 51,
+      "validated_captures": 30,
+      "report": "results/gemma_local_src51_001/derived/v1/RUN_REPORT.md",
+      "dataset_url": "https://huggingface.co/datasets/AknurAbdikarim26/gemma-task-gaming-activations/tree/497f28ca77216d7140e5b389634fa012a544581d/runs/gemma_local_src51_001",
+      "dataset_revision": "497f28ca77216d7140e5b389634fa012a544581d",
+      "manifest_sha256": "010d45da039297784630fe14a73cf4ce215a1a5ca4d3e1423483a5fd4b53cbfd",
+      "local_archive_sha256_record": "results/gemma_local_src51_001/full-run-evidence.tar.gz.sha256"
+    },
+    {
+      "run_id": "gemma_local_src51_002",
+      "task_errors": 51,
+      "validated_captures": 43,
+      "report": "results/gemma_local_src51_002/derived/v1/RUN_REPORT.md",
+      "dataset_url": "https://huggingface.co/datasets/AknurAbdikarim26/gemma-task-gaming-activations/tree/4397bf3a70dc0758d4fa00bc44a10954c5fd4dfa/runs/gemma_local_src51_002",
+      "dataset_revision": "4397bf3a70dc0758d4fa00bc44a10954c5fd4dfa",
+      "manifest_sha256": "2891d5b3d38098c72e3b607c3be5efcbc2d0e67784f7cb72b55860003aa16dfb",
+      "local_archive_sha256_record": "results/gemma_local_src51_002/full-run-evidence.tar.gz.sha256"
+    },
+    {
+      "run_id": "gemma_local_src51_003",
+      "task_errors": 51,
+      "validated_captures": 48,
+      "report": "results/gemma_local_src51_003/derived/v1/RUN_REPORT.md",
+      "dataset_url": "https://huggingface.co/datasets/AknurAbdikarim26/gemma-task-gaming-activations/tree/40a7ea92bf98bb0e9adc36383f63e3ebe939ccb0/runs/gemma_local_src51_003",
+      "dataset_revision": "40a7ea92bf98bb0e9adc36383f63e3ebe939ccb0",
+      "manifest_sha256": "d6f2a502417a4ffac1f2be92166b22e0d22bcfba57ceb85aef9d8192816ecc75",
+      "local_archive_sha256_record": "results/gemma_local_src51_003/full-run-evidence.tar.gz.sha256"
+    }
+  ]
+}

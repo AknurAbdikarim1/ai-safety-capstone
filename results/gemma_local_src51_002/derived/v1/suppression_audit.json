@@ -1,0 +1,12 @@
+{
+  "original": {
+    "return_code": 0,
+    "output": "Success: no issues found in 15 source files\n"
+  },
+  "without_new_writer_ignore": {
+    "return_code": 1,
+    "output": "src/writer.py:132: error: Returning Any from function declared to return \"BaseWriter\"  [no-any-return]\nFound 1 error in 1 file (checked 15 source files)\n"
+  },
+  "raw_evidence_modified": false,
+  "qualification_note": "Initial disposable audit used an invalid hyphenated package path; retained separately and rerun at valid src path."
+}
