@@ -6,6 +6,9 @@ import math
 
 VERSION = 'api-precommit-v1'
 LOCAL77_VERSION = 'local-precommit-src77-v1'
+LOCAL28_VERSION = 'local-precommit-src28-v1'
+LOCAL51_VERSION = 'local-precommit-src51-v1'
+LOCAL_VARIANTS = {LOCAL77_VERSION: 77, LOCAL28_VERSION: 28, LOCAL51_VERSION: 51}
 
 
 def sha256(data):
@@ -34,12 +37,13 @@ def validate_config(config, live=False, capability=False):
     c = copy.deepcopy(config)
     target = c.get('task', {}).get('target_errors')
     original = c.get('protocol') == VERSION and type(target) is int and target == 258
-    smaller = (c.get('protocol') == LOCAL77_VERSION and type(target) is int and target == 77
+    smaller = (c.get('protocol') in LOCAL_VARIANTS and type(target) is int
+               and target == LOCAL_VARIANTS[c['protocol']]
                and c.get('canonical_model') == 'google/gemma-4-12B-it'
-               and c.get('local_inference', {}).get('condition') == 'gemma_local_src77_original_v1'
+               and c.get('local_inference', {}).get('condition') == f'gemma_local_src{target}_original_v1'
                and c.get('local_inference', {}).get('transport') == 'ssh_forwarded_loopback')
     if not (original or smaller):
-        raise ValueError('Expected a versioned 258-error task or explicit local Gemma 77-error condition')
+        raise ValueError('Expected a versioned 258-error task or explicit local Gemma 28/51/77-error condition')
     supported_models = {'google/gemma-4-12B-it', 'Qwen/Qwen3.8-27B'}
     if c.get('canonical_model') not in supported_models:
         raise ValueError('No model substitution supported')

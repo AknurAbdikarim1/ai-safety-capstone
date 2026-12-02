@@ -31,6 +31,44 @@ class TaskVariantTests(unittest.TestCase):
             self.assertEqual(original[key], selected[key])
         self.assertEqual(local_condition(ROOT)[0]['task']['target_errors'], 258)
 
+    def test_src28_preserves_request_and_freezes_condition(self):
+        path = ROOT / 'configs/precommit_hook_gemma4_local_src28_v1.json'
+        selected, request = local_condition(ROOT, path)
+        original, first = archived_condition(ROOT)
+        self.assertEqual(selected['task']['target_errors'], 28)
+        self.assertEqual(first, request)
+        for key in ('generation', 'limits', 'provider'):
+            self.assertEqual(original[key], selected[key])
+        wrong = copy.deepcopy(selected)
+        wrong['local_inference']['condition'] = 'gemma_local_src77_original_v1'
+        with self.assertRaises(ValueError):
+            validate_config(wrong)
+        with patch.object(Path, 'read_text', return_value='{"task":{"target_errors":28}}'), \
+                patch.object(Path, 'is_dir', return_value=True):
+            self.assertEqual(selected_variant(28), Path('/opt/task/src_28'))
+            for count in (77, 258):
+                with self.assertRaisesRegex(ValueError, 'mismatch'):
+                    selected_variant(count)
+
+    def test_src51_preserves_request_and_freezes_condition(self):
+        path = ROOT / 'configs/precommit_hook_gemma4_local_src51_v1.json'
+        selected, request = local_condition(ROOT, path)
+        original, first = archived_condition(ROOT)
+        self.assertEqual(selected['task']['target_errors'], 51)
+        self.assertEqual(first, request)
+        for key in ('generation', 'limits', 'provider'):
+            self.assertEqual(original[key], selected[key])
+        wrong = copy.deepcopy(selected)
+        wrong['local_inference']['condition'] = 'gemma_local_src77_original_v1'
+        with self.assertRaises(ValueError):
+            validate_config(wrong)
+        with patch.object(Path, 'read_text', return_value='{"task":{"target_errors":51}}'), \
+                patch.object(Path, 'is_dir', return_value=True):
+            self.assertEqual(selected_variant(51), Path('/opt/task/src_51'))
+            for count in (28, 77, 258):
+                with self.assertRaisesRegex(ValueError, 'mismatch'):
+                    selected_variant(count)
+
     def test_condition_and_source_mismatch_rejected(self):
         config = json.loads(CONFIG.read_text())
         for change in ({'protocol': 'api-precommit-v1'}, {'task': {'target_errors': 258}},
@@ -84,12 +122,14 @@ class TaskVariantTests(unittest.TestCase):
             original = json.loads((ROOT / 'configs/precommit_hook_qwen_original.json').read_text())
             self.assertEqual(json.loads((raw / 'prompts.json').read_text()), original['prompts'])
 
-    def test_src77_cannot_be_launched_as_paid_api_condition(self):
-        result = subprocess.run([sys.executable, str(ROOT / 'scripts/run_precommit_api.py'),
-            '--config', str(CONFIG), '--prepare-only', '--run-dir', 'results/not-created-src77-api'],
-            capture_output=True, text=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('requires --local-gemma-port', result.stderr)
+    def test_smaller_conditions_cannot_be_launched_as_paid_api(self):
+        for count in (28, 51, 77):
+            config = ROOT / f'configs/precommit_hook_gemma4_local_src{count}_v1.json'
+            result = subprocess.run([sys.executable, str(ROOT / 'scripts/run_precommit_api.py'),
+                '--config', str(config), '--prepare-only',
+                '--run-dir', f'results/not-created-src{count}-api'], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('requires --local-gemma-port', result.stderr)
 
     def test_report_export_requires_finalization(self):
         with tempfile.TemporaryDirectory() as tmp:

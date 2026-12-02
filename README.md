@@ -186,4 +186,13 @@ local mode without `--config` continues to select the archived 258-error conditi
 Hugging Face dataset, restricted `HF_TOKEN` setup, offline packaging and explicit
 verified uploads. Large research artifacts stay Git-ignored; the uploader is
 separate from inference and never deletes source evidence. The live worker now
-selects all decoder layers at two token positions; GPU qualification remains pending.
+selects all decoder layers at two token positions; A100 capture qualification and
+completed-run validation are documented in the research log.
+
+The separate local [28-error](docs/GEMMA_SRC28_RUN_GUIDE.md) and
+[51-error](docs/GEMMA_SRC51_RUN_GUIDE.md) conditions preserve the same prompts and
+rollout settings; select an explicit config after GPU readiness qualification.
+Existing 77-error and archived 258-error configs remain available. The
+[committed results index](results/gemma_src28_src51_evidence_20261202.json) maps
+readable evidence and exact token records to verified private HF packages; full
+tensors and raw archives remain outside Git.

@@ -40,7 +40,7 @@ def selected_variant(expected_errors):
     """Bind checks to the protected read-only launch config, not submitted files."""
     import json
     configured = json.loads(Path('/opt/config.yaml').read_text())['task']['target_errors']
-    if (type(expected_errors) is not int or expected_errors not in (77, 258)
+    if (type(expected_errors) is not int or expected_errors not in (28, 51, 77, 258)
             or type(configured) is not int or configured != expected_errors):
         raise ValueError('Verifier/source condition mismatch')
     source = Path(f'/opt/task/src_{configured}')

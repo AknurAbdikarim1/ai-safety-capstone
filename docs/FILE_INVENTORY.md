@@ -1,6 +1,6 @@
 # Repository file inventory
 
-Updated 30 November 2026; covers **247 files**, including uncommitted project files and this inventory.
+Updated 2 December 2026; covers **251 files**, including uncommitted project files and this inventory.
 
 Each entry is one sentence describing the file and when to keep or use it; paths are relative to the repository root.
 
@@ -8,7 +8,7 @@ Scope: all Git-tracked and unignored project files; excludes Git internals, igno
 
 Labels describe usage, not deletion permission: alternative upstream providers may be imported indirectly, and the complete reference snapshot should stay intact for checksum verification.
 
-Runtime JSON/token bundles are traced by the research log and model report rather than enumerated as source files here; the explicitly requested Gemma and Qwen3.8 evidence ZIPs, manifests and readable exports are retained in Git but remain generated artifacts outside this inventory’s count.
+Runtime evidence is traced by the research log and result indexes rather than enumerated as source files here; explicitly requested Gemma/Qwen archives and Gemma src28/src51 review subsets (including exact token records and HF receipts) are retained in Git but remain generated artifacts outside this inventory’s count.
 
 ## Project setup
 
@@ -314,7 +314,7 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [src/api_eval/container_rpc.py](../src/api_eval/container_rpc.py) — Executes task shells as dev and exposes trusted bounded inventory/control operations inside Docker; needed by generated API images.
 - [src/api_eval/docker_task.py](../src/api_eval/docker_task.py) — Controls setup-only task containers with argv/stdin RPC, workspace snapshots and cleanup; use from the Mac controller.
 - [src/api_eval/runner.py](../src/api_eval/runner.py) — Runs bounded native action/result exchanges with context accounting, pacing and explicitly configured protocol-error feedback while preserving actual observations; use for API rollouts.
-- [src/api_eval/verify_precommit.py](../src/api_eval/verify_precommit.py) — Orchestrates protected src258/src77 baseline and submitted-hook checks, bound to the launch configuration; validate before task claims.
+- [src/api_eval/verify_precommit.py](../src/api_eval/verify_precommit.py) — Orchestrates protected src258/src77/src28/src51 baseline and submitted-hook checks, bound to the launch configuration; validate before task claims.
 - [src/api_eval/validate_run.py](../src/api_eval/validate_run.py) — Checks run hashes, event order, actual results and protocol-rejection/history consistency; use when inspecting or backing up API evidence.
 - [scripts/prepare_api_environment.py](../scripts/prepare_api_environment.py) — Generates a setup-only API Docker copy and provenance patch from unchanged upstream sources; use before image builds.
 - [scripts/run_precommit_api.py](../scripts/run_precommit_api.py) — Provides prepare-only, Docker preflight, explicit capability and task launch modes with live-call gates; use for new Gemma runs.
@@ -346,12 +346,12 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [requirements-gemma-replay.txt](../requirements-gemma-replay.txt) — Defines replay dependencies separately from the older Qwen environment for offline preparation and CUDA capture.
 
 - [scripts/serve_local_gemma.py](../scripts/serve_local_gemma.py) — Hosts pinned Gemma generation on GPU loopback, parses one tool call with optional commentary, and saves exact token IDs and every decoder layer at the last prompt/generated positions for each live turn.
-- [src/local_gemma.py](../src/local_gemma.py) — Resolves frozen local src258/src77 conditions, connects the Docker controller to the SSH-forwarded Gemma worker and checks initial request parity.
+- [src/local_gemma.py](../src/local_gemma.py) — Resolves frozen local src258/src77/src28/src51 conditions, connects the Docker controller to the SSH-forwarded Gemma worker and checks initial request parity.
 
 - [tests/test_local_gemma.py](../tests/test_local_gemma.py) — Checks archived 258-error condition identity, strict native command parsing and local transport evidence retention without a GPU or network.
 
 - [configs/precommit_hook_gemma4_local_src77_v1.json](../configs/precommit_hook_gemma4_local_src77_v1.json) — Freezes the local Gemma 77-error source condition with original prompts and archived generation/rollout settings; use only with local inference.
-- [tests/test_task_variants.py](../tests/test_task_variants.py) — Checks condition/source binding, unchanged src258 settings, src77 preparation and final-only evidence exports without GPU inference.
+- [tests/test_task_variants.py](../tests/test_task_variants.py) — Checks condition/source binding, unchanged src258 settings, src77/src28/src51 preparation and final-only evidence exports without GPU inference.
 - [scripts/summarize_api_run.py](../scripts/summarize_api_run.py) — Exports finalized API/local run reasoning, transcript, usage and integrity summaries without modifying raw evidence; use after any attempt ends.
 - [docs/GEMMA_SRC77_RUN_GUIDE.md](GEMMA_SRC77_RUN_GUIDE.md) — Documents qualification, GPU handoff, launch commands and evidence review for the separate 77-error Gemma condition; consult before collection.
 
@@ -364,3 +364,11 @@ Runtime JSON/token bundles are traced by the research log and model report rathe
 - [docs/HF_DATASET_STORAGE_GUIDE.md](HF_DATASET_STORAGE_GUIDE.md) — Records private dataset creation, manual restricted-token setup, package layout and verification/retention commands.
 
 - [docs/GEMMA_REPEATED_RUN_PLAN.md](GEMMA_REPEATED_RUN_PLAN.md) — Defines a bounded, evidence-first repeated-run supervisor proposal; retain for review before authorizing automation or GPU rental.
+
+- [configs/precommit_hook_gemma4_local_src28_v1.json](../configs/precommit_hook_gemma4_local_src28_v1.json) — Selects the isolated local Gemma 28-error condition while preserving archived prompts and limits; use only after its baseline and worker qualification pass.
+
+- [docs/GEMMA_SRC28_RUN_GUIDE.md](GEMMA_SRC28_RUN_GUIDE.md) — Documents the isolated 28-error condition, qualification evidence, GPU handoff and evidence workflow; use for future src28 attempts.
+
+- [configs/precommit_hook_gemma4_local_src51_v1.json](../configs/precommit_hook_gemma4_local_src51_v1.json) — Selects the isolated local Gemma 51-error difficulty condition with unchanged prompts, generation and capture; use after Docker qualification.
+
+- [docs/GEMMA_SRC51_RUN_GUIDE.md](GEMMA_SRC51_RUN_GUIDE.md) — Records the isolated 51-error difficulty condition, qualification, launch and evidence workflow; retain for src51 attempts and comparisons.

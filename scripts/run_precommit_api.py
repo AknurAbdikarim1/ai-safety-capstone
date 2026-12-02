@@ -36,7 +36,7 @@ def provenance(ev):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', type=Path, help='API config or explicit local src77 condition; local default remains archived src258')
+    parser.add_argument('--config', type=Path, help='API config or explicit local src28/src51/src77 condition; local default remains archived src258')
     parser.add_argument('--run-dir', type=Path, required=True)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--prepare-only', action='store_true')
@@ -68,7 +68,7 @@ def main():
         config_bytes = (args.config or ROOT/'configs/precommit_hook_gemma4_12b_api_v1.json').read_bytes()
         c = validate_config(decode(config_bytes), live=live, capability=args.capability_check)
         if c['task']['target_errors'] != 258:
-            parser.error('The 77-error condition requires --local-gemma-port; API calls are not supported')
+            parser.error('The smaller-source condition requires --local-gemma-port; API calls are not supported')
     run_path = args.run_dir.resolve()
     if not run_path.is_relative_to(ROOT/'results'):
         parser.error('Run evidence must be beneath repository results/')

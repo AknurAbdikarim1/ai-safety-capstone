@@ -4,7 +4,7 @@ import http.client
 from pathlib import Path
 from zipfile import ZipFile
 
-from api_eval.records import decode, encode, validate_config, LOCAL77_VERSION
+from api_eval.records import decode, encode, validate_config, LOCAL_VARIANTS
 
 BASELINE = 'gemma4_12b_api_258_paced_010/raw'
 
@@ -18,18 +18,18 @@ def archived_condition(root: Path):
 
 
 def local_condition(root: Path, config_path=None):
-    """Resolve original or src77 while freezing prompt/request and rollout settings."""
+    """Resolve original or versioned smaller source while freezing prompt/request and rollout settings."""
     baseline, first_request = archived_condition(root)
     if config_path is None:
         return baseline, first_request
     selected = validate_config(decode(Path(config_path).read_bytes()))
-    if selected['protocol'] != LOCAL77_VERSION:
-        raise ValueError('Explicit local config must select the versioned 77-error condition')
+    if selected['protocol'] not in LOCAL_VARIANTS:
+        raise ValueError('Explicit local config must select the versioned 28/51/77-error condition')
     for key in ('canonical_model', 'provider', 'generation', 'limits', 'stream', 'automatic_retries'):
         if selected[key] != baseline[key]:
-            raise ValueError('Local src77 must preserve archived setting: ' + key)
+            raise ValueError('Local smaller-source condition must preserve archived setting: ' + key)
     if selected['billing']['input_per_million'] != 0 or selected['billing']['output_per_million'] != 0:
-        raise ValueError('Local src77 must not claim API token charges')
+        raise ValueError('Local smaller-source condition must not claim API token charges')
     return selected, first_request
 
 
